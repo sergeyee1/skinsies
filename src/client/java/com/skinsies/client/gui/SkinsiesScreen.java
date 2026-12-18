@@ -2,7 +2,6 @@ package com.skinsies.client.gui;
 
 import com.skinsies.client.SkinsiesClient;
 import com.skinsies.client.skin.CustomSkinManager;
-import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -32,35 +31,36 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
- * Skinsies — лаконичный терминальный интерфейс выбора скинов и плащей.
+ * Skinsies — тёмный минималистичный девелоперский интерфейс выбора скинов и плащей.
  *
- * Стилистика: плоский тёмный терминал в духе Claude Code — без сканлайнов,
- * глитчей и CRT-эффектов. Акцентный цвет выбирается темой (по умолчанию
- * оранжевый) и сохраняется в конфиге. Тот же шрифт, тот же 3D-вьюпорт.
+ * Стилистика: dark minimalist developer UI в духе opencode — глубокий тёмный фон,
+ * пиксельный логотип-вордмарк, сайдбар с плавными анимациями, тонкие бордеры,
+ * скруглённые панели и оранжевый акцент (цвет выбирается темой).
  */
 public class SkinsiesScreen extends Screen {
 	// ---------------------------------------------------------------------
 	// Палитра
 	// ---------------------------------------------------------------------
-	private static final int BG = 0xFF141210;
-	private static final int PANEL_BG = 0xFF181614;
-	private static final int PANEL_BG_SOFT = 0xFF161412;
-	private static final int ITEM_BG = 0xFF1D1A18;
-	private static final int ITEM_BG_HOVER = 0xFF26221F;
-	private static final int CARD_BG = 0xFF1B1816;
-	private static final int CARD_BG_HOVER = 0xFF231F1C;
-	private static final int CARD_BG_SELECTED = 0xFF2B1E17;
-	private static final int BORDER = 0xFF2E2925;
-	private static final int BORDER_SOFT = 0xFF25211E;
-	private static final int BORDER_BRIGHT = 0xFF4A4038;
-	private static final int VIEWPORT_BG = 0xFF0F0E0D;
-	private static final int TRACK_BG = 0xFF121110;
-	private static final int TEXT = 0xFFEDE6DC;
-	private static final int TEXT_DIM = 0xFFA69C90;
-	private static final int TEXT_FAINT = 0xFF6F665C;
-	private static final int TEXT_DARK = 0xFF1A120C;
-	private static final int DISABLED_BG = 0xFF221E1B;
-	private static final int DISABLED_TEXT = 0xFF5E574F;
+	private static final int CANVAS = 0xFF0B0B0D;
+	private static final int SIDEBAR_BG = 0xFF0E0E11;
+	private static final int FOOTER_BG = 0xFF0C0C0F;
+	private static final int SURFACE = 0xFF121215;
+	private static final int SURFACE_2 = 0xFF17171B;
+	private static final int SURFACE_HOVER = 0xFF1E1E23;
+	private static final int CARD_BG = 0xFF16161A;
+	private static final int CARD_BG_HOVER = 0xFF1C1C21;
+	private static final int CARD_BG_SELECTED = 0xFF1E1915;
+	private static final int BORDER = 0xFF232329;
+	private static final int BORDER_SOFT = 0xFF1B1B20;
+	private static final int BORDER_BRIGHT = 0xFF34343D;
+	private static final int VIEWPORT_BG = 0xFF08080A;
+	private static final int TEXT = 0xFFECECEF;
+	private static final int TEXT_DIM = 0xFF9C9CA6;
+	private static final int TEXT_FAINT = 0xFF5E5E69;
+	private static final int LOGO_TEXT = 0xFFB9B9C3;
+	private static final int TEXT_DARK = 0xFF120E0A;
+	private static final int DISABLED_BG = 0xFF1A1A1E;
+	private static final int DISABLED_TEXT = 0xFF4E4E58;
 
 	// Акцентные цвета зависят от выбранной темы
 	private int ACCENT;
@@ -76,8 +76,8 @@ public class SkinsiesScreen extends Screen {
 	}
 
 	private static final Theme[] THEMES = {
-		new Theme("orange", "orange", 0xFFE8834F, 0xFFFFA26B, 0xFFB4653F, 0xFF6E3F28,
-			0xFFF2C14E, 0xFF9FB8C8, 0xFFE5484D),
+		new Theme("orange", "orange", 0xFFF08A4B, 0xFFFFA766, 0xFFB06A3A, 0xFF6B3F24,
+			0xFFF2C14E, 0xFF8FB4C8, 0xFFE5484D),
 		new Theme("amber", "amber", 0xFFFFB454, 0xFFFFD08A, 0xFFC9843A, 0xFF7A4E20,
 			0xFFFFE08A, 0xFFB8C4C8, 0xFFE5484D),
 		new Theme("green", "green", 0xFF7FD88F, 0xFFA8F0B4, 0xFF5AA96C, 0xFF2F6B40,
@@ -87,16 +87,48 @@ public class SkinsiesScreen extends Screen {
 	};
 
 	// ---------------------------------------------------------------------
+	// Пиксельный логотип (вордмарк "skinsies" в духе opencode)
+	// ---------------------------------------------------------------------
+	private static final String[] GLYPH_S = {
+		".#####.", "##...##", "##.....", "##.....", ".#####.", ".....##", ".....##", "##...##", ".#####.", "......."
+	};
+	private static final String[] GLYPH_K = {
+		"##.....", "##.....", "##.....", "##.....", "##...##", "##..##.", "##.##..", "####...", "####...", "##.##..",
+		"##..##.", "##...##"
+	};
+	private static final String[] GLYPH_I = {
+		".##.", ".##.", "....", ".##.", ".##.", ".##.", ".##.", ".##.", ".##.", ".##.", ".##.", ".##."
+	};
+	private static final String[] GLYPH_N = {
+		".#####.", "##...##", "##...##", "##...##", "##...##", "##...##", "##...##", "##...##", "##...##", "......."
+	};
+	private static final String[] GLYPH_E = {
+		".#####.", "##...##", "##...##", "######.", "##.....", "##.....", "##...##", "##...##", ".#####.", "......."
+	};
+	private static final String LOGO_WORD = "skinsies";
+	private static final int LOGO_CELLS_W = 57;
+	private static final int LOGO_CELLS_H = 12;
+
+	// ---------------------------------------------------------------------
+	// Пиксельные иконки 9x9
+	// ---------------------------------------------------------------------
+	private static final String[] ICON_SKIN = {
+		".##...##.", "###...###", "#########", "##.###.##", "...###...", "...###...", "...###...", "...###...", "........."
+	};
+	private static final String[] ICON_CAPE = {
+		".#######.", ".#######.", ".#######.", ".#######.", ".#######.", ".#######.", "..#####..", "..#####..", "...###..."
+	};
+	private static final String[] ICON_STAR = {
+		"....#....", "....#....", "...###...", "..#####..", "#########", "..#####..", "...###...", "....#....", "....#...."
+	};
+	private static final String[] ICON_REFRESH = {
+		"..####.#.", ".#....###", "#......##", "#........", "#........", "#........", "#.......#", ".#.....#.", "..#####.."
+	};
+
+	// ---------------------------------------------------------------------
 	// Геометрия / анимации
 	// ---------------------------------------------------------------------
-	private static final int MARGIN = 8;
-	private static final int HEADER_H = 30;
-	private static final int GAP = 6;
-	private static final int PAD = 6;
-	private static final int NAV_H = 22;
-	private static final int NAV_GAP = 3;
-	private static final int CARD_GAP = 5;
-	private static final int SCROLLBAR = 6;
+	private static final int CARD_GAP = 8;
 	private static final float DEFAULT_PITCH = -5f;
 	private static final float SKIN_YAW = 30f;
 	private static final float CAPE_YAW = 210f;
@@ -107,6 +139,7 @@ public class SkinsiesScreen extends Screen {
 	private static final int SIDE_CAPES = 1;
 	private static final int SIDE_FAVORITES = 2;
 	private static final int SIDE_REFRESH = 3;
+	private static final int SIDE_THEME = 4;
 
 	// ---------------------------------------------------------------------
 	// Состояние
@@ -120,15 +153,15 @@ public class SkinsiesScreen extends Screen {
 	private float zoomTarget = 1f;
 	private float yawVelocity;
 	private float scrollSmooth;
+	private int scrollTarget;
 	private boolean draggingPreview;
 	private boolean draggingScrollbar;
 	private boolean searchFocused;
 	private boolean swallowSlash;
 	private double scrollGrab;
-	private int scrollOffset;
 	private int scrollMax;
 	private int cols = 1;
-	private int cardSize = 52;
+	private int cardSize = 64;
 	private int themeIndex;
 
 	private long sessionStart;
@@ -148,6 +181,27 @@ public class SkinsiesScreen extends Screen {
 	private final List<LogEntry> log = new ArrayList<>();
 	private Card hoveredCard;
 
+	// Анимации интерфейса
+	private float frameDt = 0.016f;
+	private float themeHoverT;
+	private float closeHoverT;
+	private float searchHoverT;
+	private float applyHoverT;
+	private float resetHoverT;
+	private float favHoverT;
+	private float modelHoverT;
+	private float resetViewHoverT;
+	private float zoomInHoverT;
+	private float zoomOutHoverT;
+	private float scrollbarHoverT;
+	private float cardHoverT;
+	private float selectGlow;
+	private float refreshFlash;
+	private boolean scrollbarHover;
+	private final float[] navHoverT = new float[5];
+	private float navIndicatorY;
+	private boolean navIndicatorInit;
+
 	private PlayerEntityModel wideModel;
 	private PlayerEntityModel slimModel;
 	private PlayerCapeModel capeModel;
@@ -155,36 +209,43 @@ public class SkinsiesScreen extends Screen {
 	// ---------------------------------------------------------------------
 	// Раскладка
 	// ---------------------------------------------------------------------
-	private int headerX;
-	private int headerY;
-	private int headerW;
+	private int sidebarW;
+	private int mainX;
+	private int mainW;
+	private int headerH;
+	private int headerDividerY;
+	private int logoScale;
+	private int logoX;
+	private int logoY;
+	private int logoW;
+	private int logoH;
 	private int contentTop;
 	private int contentBottom;
-	private int contentH;
-	private int logY;
-	private int logH;
-	private int sidebarX;
-	private int sidebarW;
-	private int sidebarInnerX;
-	private int sidebarInnerW;
-	private int navBottom;
+	private int paneY;
+	private int paneH;
 	private int centerX;
 	private int centerW;
-	private int pathY;
+	private int toolbarY;
+	private int toolbarH;
 	private int searchX;
 	private int searchY;
 	private int searchW;
 	private int searchH;
-	private int chipX;
-	private int chipW;
+	private int listX;
+	private int listY;
+	private int listW;
+	private int listH;
 	private int gridX;
 	private int gridY;
 	private int gridW;
 	private int gridH;
-	private int previewPanelX;
-	private int previewPanelY;
-	private int previewPanelW;
-	private int previewPanelH;
+	private int scrollbarX;
+	private int scrollbarY;
+	private int scrollbarH;
+	private int previewX;
+	private int previewY;
+	private int previewW;
+	private int previewH;
 	private int viewportX;
 	private int viewportY;
 	private int viewportW;
@@ -197,6 +258,8 @@ public class SkinsiesScreen extends Screen {
 	private int resetW;
 	private int applyX;
 	private int applyW;
+	private int footerY;
+	private int footerH;
 	private Rect closeRect;
 	private Rect favoriteRect;
 	private Rect modelBadgeRect;
@@ -206,6 +269,14 @@ public class SkinsiesScreen extends Screen {
 	private Rect zoomOutRect;
 	private Rect searchRect;
 	private Rect themeRect;
+
+	// Сайдбар
+	private int sideItemH = 26;
+	private int sideItemGap = 3;
+	private int sideNavY = 50;
+	private int sideLabelBrowseY = -1;
+	private int sideLabelSystemY = -1;
+	private int sideBottomY = -1;
 
 	private record Rect(int x, int y, int w, int h) {
 		int right() {
@@ -319,6 +390,8 @@ public class SkinsiesScreen extends Screen {
 		}
 
 		layout();
+		navIndicatorInit = false;
+		selectGlow = 0f;
 
 		if (files.isEmpty()) {
 			reloadFiles();
@@ -350,96 +423,140 @@ public class SkinsiesScreen extends Screen {
 	}
 
 	private void layout() {
-		headerX = MARGIN;
-		headerY = MARGIN;
-		headerW = Math.max(160, width - MARGIN * 2);
+		int padX = width < 700 ? 10 : 14;
+		int padY = height < 360 ? 8 : 12;
 
-		logH = height < 260 ? 32 : 36;
-		logY = height - MARGIN - logH;
-		contentTop = headerY + HEADER_H + GAP;
-		contentBottom = Math.max(contentTop + 70, logY - GAP);
-		contentH = contentBottom - contentTop;
+		sidebarW = MathHelper.clamp(width / 7, 106, 148);
+		mainX = sidebarW;
+		mainW = Math.max(100, width - mainX);
 
-		sidebarX = MARGIN;
-		sidebarW = MathHelper.clamp(width / 7 + 8, 86, 112);
-		sidebarInnerX = sidebarX + 5;
-		sidebarInnerW = Math.max(20, sidebarW - 10);
+		logoScale = mainW >= 430 && height >= 300 ? 4 : (mainW >= 240 ? 3 : 2);
+		logoW = LOGO_CELLS_W * logoScale;
+		logoH = LOGO_CELLS_H * logoScale;
+		headerH = Math.max(40, logoH + 14);
+		headerDividerY = headerH;
+		logoX = mainX + padX + 2;
+		logoY = (headerH - logoH) / 2;
 
-		previewPanelW = MathHelper.clamp(Math.round(width * 0.30f), 112, 198);
-		previewPanelX = width - MARGIN - previewPanelW;
-		previewPanelY = contentTop;
-		previewPanelH = contentH;
+		int ctrl = 22;
+		closeRect = new Rect(width - padX - ctrl, (headerH - ctrl) / 2, ctrl, ctrl);
+		String themeLabel = currentTheme().label();
+		int themeW = textRenderer.getWidth(themeLabel) + 27;
+		themeRect = new Rect(closeRect.x() - 8 - themeW, (headerH - 20) / 2, themeW, 20);
 
-		centerX = sidebarX + sidebarW + GAP;
-		centerW = Math.max(60, previewPanelX - GAP - centerX);
+		footerH = 24;
+		footerY = height - footerH;
+		contentTop = headerDividerY + 1;
+		contentBottom = footerY;
 
-		// Навигация
-		sideItems.clear();
-		int ny = contentTop + 20;
-		for (int kind = SIDE_SKINS; kind <= SIDE_REFRESH; kind++) {
-			if (kind == SIDE_REFRESH) {
-				ny += 4;
-			}
-			sideItems.add(new SideItem(sidebarInnerX, ny, sidebarInnerW, NAV_H, kind));
-			ny += NAV_H + NAV_GAP;
+		int top = contentTop + padY;
+		int bottom = contentBottom - padY;
+		paneY = top;
+		paneH = Math.max(70, bottom - top);
+
+		previewW = MathHelper.clamp(Math.round(mainW * 0.27f), 170, 238);
+		if (mainW < 520) {
+			previewW = MathHelper.clamp(mainW / 3, 132, 170);
 		}
-		navBottom = ny;
+		previewW = Math.min(previewW, Math.max(120, mainW - 150));
+		previewX = width - padX - previewW;
+		previewY = paneY;
+		previewH = paneH;
 
-		// Центральная колонка
-		int innerX = centerX + PAD;
-		int innerW = Math.max(24, centerW - PAD * 2);
-		pathY = contentTop + PAD;
-		searchY = pathY + 12;
-		searchH = 20;
-		chipW = innerW < 138 ? 0 : 58;
-		searchX = innerX;
-		searchW = innerW - (chipW > 0 ? chipW + GAP : 0);
-		chipX = searchX + searchW + GAP;
+		centerX = mainX + padX;
+		centerW = Math.max(90, previewX - 10 - centerX);
+
+		toolbarY = paneY;
+		toolbarH = 26;
+		searchH = toolbarH;
+		searchY = toolbarY;
+		searchX = centerX;
+		searchW = centerW >= 260 ? Math.min(centerW - 84, 460) : centerW;
 		searchRect = new Rect(searchX, searchY, searchW, searchH);
-		gridX = innerX;
-		gridY = searchY + searchH + 5;
-		gridW = innerW;
-		gridH = Math.max(24, contentBottom - PAD - gridY);
 
-		int innerGridW = Math.max(20, gridW - SCROLLBAR);
-		cols = Math.max(1, Math.round(innerGridW / 58f));
-		cardSize = Math.max(30, (innerGridW - (cols - 1) * CARD_GAP) / cols);
+		listX = centerX;
+		listY = toolbarY + toolbarH + 8;
+		listW = centerW;
+		listH = Math.max(44, paneY + paneH - listY);
+
+		int listPad = 8;
+		gridX = listX + listPad;
+		gridY = listY + listPad;
+		gridW = Math.max(20, listW - listPad * 2 - 10);
+		gridH = Math.max(20, listH - listPad * 2);
+		scrollbarX = listX + listW - 10;
+		scrollbarY = gridY;
+		scrollbarH = gridH;
+
+		cols = Math.max(1, Math.round((gridW + CARD_GAP) / 84f));
+		cardSize = Math.max(28, (gridW - (cols - 1) * CARD_GAP) / cols);
 
 		// Панель превью
-		int pp = 7;
-		int innerPX = previewPanelX + pp;
-		int innerPW = Math.max(30, previewPanelW - pp * 2);
-		btnH = 24;
-		btnY = previewPanelY + previewPanelH - pp - btnH;
+		int pp = 8;
+		int innerPX = previewX + pp;
+		int innerPW = Math.max(30, previewW - pp * 2);
+		btnH = 26;
+		btnY = previewY + previewH - pp - btnH;
+		resetW = Math.max(36, (innerPW - 6) * 38 / 100);
 		resetX = innerPX;
-		resetW = Math.max(34, (innerPW - GAP) * 38 / 100);
-		applyX = resetX + resetW + GAP;
-		applyW = Math.max(28, innerPW - resetW - GAP);
-		infoMetaY = btnY - 10;
-		infoNameY = infoMetaY - 11;
-
+		applyX = resetX + resetW + 6;
+		applyW = Math.max(30, innerPW - resetW - 6);
+		infoMetaY = btnY - 12;
+		infoNameY = infoMetaY - 12;
 		viewportX = innerPX;
-		viewportY = previewPanelY + pp;
+		viewportY = previewY + pp;
 		viewportW = innerPW;
-		viewportH = Math.max(28, infoNameY - 6 - viewportY);
+		int vSpace = infoNameY - 6 - viewportY;
+		if (vSpace < 46) {
+			infoNameY = -1;
+			infoMetaY = -1;
+			viewportH = Math.max(30, btnY - 8 - viewportY);
+		} else {
+			viewportH = vSpace;
+		}
+		favoriteRect = new Rect(innerPX + innerPW - 14, Math.max(viewportY, infoNameY >= 0 ? infoNameY - 3 : 0), 14, 14);
 
-		favoriteRect = new Rect(innerPX + innerPW - 12, infoNameY - 2, 12, 12);
+		int bs = 16;
+		zoomInRect = new Rect(viewportX + viewportW - 6 - bs, viewportY + viewportH - 6 - bs, bs, bs);
+		zoomOutRect = new Rect(zoomInRect.x() - 4 - bs, zoomInRect.y(), bs, bs);
+		resetViewRect = new Rect(zoomOutRect.x() - 4 - bs, zoomInRect.y(), bs, bs);
+		modelBadgeRect = new Rect(viewportX + 6, viewportY + 6, 36, 14);
+		hdBadgeRect = new Rect(viewportX + viewportW - 6 - 22, viewportY + 6, 22, 14);
 
-		int bs = 13;
-		zoomOutRect = new Rect(viewportX + viewportW - 5 - bs, viewportY + viewportH - 5 - bs, bs, bs);
-		zoomInRect = new Rect(zoomOutRect.x() - bs - 2, zoomOutRect.y(), bs, bs);
-		resetViewRect = new Rect(zoomInRect.x() - bs - 2, zoomOutRect.y(), bs, bs);
-		modelBadgeRect = new Rect(viewportX + viewportW - 5 - 32, viewportY + 5, 32, 12);
-		hdBadgeRect = new Rect(modelBadgeRect.x() - 3 - 18, viewportY + 5, 18, 12);
+		layoutSidebar();
+		updateScrollBounds();
+	}
 
-		int closeSize = 18;
-		closeRect = new Rect(headerX + headerW - 7 - closeSize, headerY + (HEADER_H - closeSize) / 2,
-			closeSize, closeSize);
+	private void layoutSidebar() {
+		sideItems.clear();
+		boolean compact = height < 330;
+		sideItemH = compact ? 22 : 26;
+		sideItemGap = compact ? 2 : 3;
+		sideNavY = compact ? 38 : 50;
+		sideLabelBrowseY = compact ? -1 : sideNavY;
 
-		String themeLabel = "theme:" + currentTheme().label();
-		int themeW = textRenderer.getWidth(themeLabel) + 10;
-		int themeH = 16;
-		themeRect = new Rect(closeRect.x() - 6 - themeW, headerY + (HEADER_H - themeH) / 2, themeW, themeH);
+		int sx = 8;
+		int sw = sidebarW - 16;
+		int y = sideNavY + (compact ? 0 : 16);
+		for (int kind = SIDE_SKINS; kind <= SIDE_FAVORITES; kind++) {
+			sideItems.add(new SideItem(sx, y, sw, sideItemH, kind));
+			y += sideItemH + sideItemGap;
+		}
+		if (compact) {
+			sideLabelSystemY = -1;
+			y += 6;
+		} else {
+			sideLabelSystemY = y + 8;
+			y += 16 + 10;
+		}
+		for (int kind = SIDE_REFRESH; kind <= SIDE_THEME; kind++) {
+			sideItems.add(new SideItem(sx, y, sw, sideItemH, kind));
+			y += sideItemH + sideItemGap;
+		}
+		sideBottomY = height - 56;
+		if (sideBottomY < y + 8) {
+			sideBottomY = -1;
+		}
 	}
 
 	// ---------------------------------------------------------------------
@@ -476,7 +593,8 @@ public class SkinsiesScreen extends Screen {
 		}
 		filtered = stream.toList();
 		if (resetScroll) {
-			scrollOffset = 0;
+			scrollTarget = 0;
+			scrollSmooth = 0f;
 		}
 		updateScrollBounds();
 	}
@@ -485,8 +603,8 @@ public class SkinsiesScreen extends Screen {
 		int rows = Math.max(1, (filtered.size() + cols - 1) / cols);
 		int contentHeight = rows * cardSize + (rows - 1) * CARD_GAP;
 		scrollMax = Math.max(0, contentHeight - gridH);
-		scrollOffset = MathHelper.clamp(scrollOffset, 0, scrollMax);
-		scrollSmooth = MathHelper.clamp(scrollSmooth, 0, scrollMax);
+		scrollTarget = MathHelper.clamp(scrollTarget, 0, scrollMax);
+		scrollSmooth = MathHelper.clamp(scrollSmooth, 0f, scrollMax);
 	}
 
 	private boolean containsFile(String name) {
@@ -567,17 +685,6 @@ public class SkinsiesScreen extends Screen {
 		return preview != null ? preview.id() : null;
 	}
 
-	private Identifier headTexture() {
-		if (!capeMode) {
-			CustomSkinManager.PreviewTexture preview = selectedPreview();
-			if (preview != null) {
-				return preview.id();
-			}
-		}
-		CustomSkinManager.PreviewTexture skin = previewOf(manager().getSavedSkin(), false);
-		return skin != null ? skin.id() : playerBodyTexture();
-	}
-
 	private PlayerEntityModel bodyModel() {
 		return slim ? slimModel : wideModel;
 	}
@@ -589,28 +696,42 @@ public class SkinsiesScreen extends Screen {
 	@Override
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 		long now = System.currentTimeMillis();
-		updateAnimations(now);
-		drawBackdrop(context);
+		updateScrollBounds();
+		buildCards();
+		updateHoveredCard(mouseX, mouseY);
+		updateAnimations(now, mouseX, mouseY);
 
-		drawHeader(context, mouseX, mouseY);
-		drawSidebar(context, mouseX, mouseY);
+		drawBackdrop(context);
+		drawHeader(context, mouseX, mouseY, now);
+		drawSidebar(context, mouseX, mouseY, now);
 		drawCenter(context, mouseX, mouseY, now);
 		drawPreviewPanel(context, mouseX, mouseY);
 		drawFooter(context, now);
 	}
 
-	private void updateAnimations(long now) {
-		float dt = lastFrameMs == 0L ? 0.016f : MathHelper.clamp((now - lastFrameMs) / 1000f, 0f, 0.05f);
-		lastFrameMs = now;
+	private void updateHoveredCard(int mouseX, int mouseY) {
+		hoveredCard = null;
+		if (mouseX >= gridX && mouseX < gridX + gridW && mouseY >= gridY && mouseY < gridY + gridH) {
+			for (Card card : cards) {
+				if (mouseX >= card.x && mouseX < card.x + cardSize && mouseY >= card.y && mouseY < card.y + cardSize) {
+					hoveredCard = card;
+					return;
+				}
+			}
+		}
+	}
 
-		float scrollK = 1f - (float) Math.exp(-20f * dt);
-		scrollSmooth += (scrollOffset - scrollSmooth) * scrollK;
-		if (Math.abs(scrollOffset - scrollSmooth) < 0.4f) {
-			scrollSmooth = scrollOffset;
+	private void updateAnimations(long now, int mouseX, int mouseY) {
+		float dt = lastFrameMs == 0L ? 0.016f : MathHelper.clamp((now - lastFrameMs) / 1000f, 0.001f, 0.05f);
+		lastFrameMs = now;
+		frameDt = dt;
+
+		scrollSmooth = approach(scrollSmooth, scrollTarget, 20f, dt);
+		if (Math.abs(scrollTarget - scrollSmooth) < 0.35f) {
+			scrollSmooth = scrollTarget;
 		}
 
-		float zoomK = 1f - (float) Math.exp(-16f * dt);
-		zoom += (zoomTarget - zoom) * zoomK;
+		zoom += (zoomTarget - zoom) * (1f - (float) Math.exp(-16f * dt));
 
 		if (!draggingPreview) {
 			yRotation += yawVelocity * dt;
@@ -625,247 +746,350 @@ public class SkinsiesScreen extends Screen {
 		if (Math.abs(yRotation) > 3600f) {
 			yRotation %= 360f;
 		}
+
+		boolean overTheme = themeRect != null && themeRect.contains(mouseX, mouseY);
+		boolean overClose = closeRect != null && closeRect.contains(mouseX, mouseY);
+		boolean overSearch = searchRect != null && searchRect.contains(mouseX, mouseY);
+		boolean overApply = applyX <= mouseX && mouseX < applyX + applyW && btnY <= mouseY && mouseY < btnY + btnH;
+		boolean overReset = resetX <= mouseX && mouseX < resetX + resetW && btnY <= mouseY && mouseY < btnY + btnH;
+		boolean overFav = infoNameY >= 0 && favoriteRect != null && favoriteRect.contains(mouseX, mouseY);
+		boolean overModel = modelBadgeRect != null && modelBadgeRect.contains(mouseX, mouseY);
+		boolean overResetView = viewportH >= 40 && resetViewRect != null && resetViewRect.contains(mouseX, mouseY);
+		boolean overZoomIn = viewportH >= 40 && zoomInRect != null && zoomInRect.contains(mouseX, mouseY);
+		boolean overZoomOut = viewportH >= 40 && zoomOutRect != null && zoomOutRect.contains(mouseX, mouseY);
+
+		themeHoverT = approach(themeHoverT, overTheme ? 1f : 0f, 18f, dt);
+		closeHoverT = approach(closeHoverT, overClose ? 1f : 0f, 18f, dt);
+		searchHoverT = approach(searchHoverT, overSearch ? 1f : 0f, 18f, dt);
+		applyHoverT = approach(applyHoverT, overApply ? 1f : 0f, 20f, dt);
+		resetHoverT = approach(resetHoverT, overReset ? 1f : 0f, 20f, dt);
+		favHoverT = approach(favHoverT, overFav ? 1f : 0f, 20f, dt);
+		modelHoverT = approach(modelHoverT, overModel ? 1f : 0f, 20f, dt);
+		resetViewHoverT = approach(resetViewHoverT, overResetView ? 1f : 0f, 20f, dt);
+		zoomInHoverT = approach(zoomInHoverT, overZoomIn ? 1f : 0f, 20f, dt);
+		zoomOutHoverT = approach(zoomOutHoverT, overZoomOut ? 1f : 0f, 20f, dt);
+
+		scrollbarHover = scrollMax > 0 && mouseX >= scrollbarX - 6 && mouseX < listX + listW
+			&& mouseY >= scrollbarY - 4 && mouseY < scrollbarY + scrollbarH + 4;
+		scrollbarHoverT = approach(scrollbarHoverT, scrollbarHover || draggingScrollbar ? 1f : 0f, 18f, dt);
+		cardHoverT = approach(cardHoverT, hoveredCard != null ? 1f : 0f, 18f, dt);
+		selectGlow = approach(selectGlow, selectedFile != null ? 1f : 0f, 7f, dt);
+		refreshFlash = Math.max(0f, refreshFlash - dt * 2.2f);
+
+		for (SideItem item : sideItems) {
+			boolean hover = item.contains(mouseX, mouseY);
+			navHoverT[item.kind] = approach(navHoverT[item.kind], hover ? 1f : 0f, 18f, dt);
+		}
+		int active = activeSideKind();
+		for (SideItem item : sideItems) {
+			if (item.kind == active) {
+				if (!navIndicatorInit) {
+					navIndicatorY = item.y;
+					navIndicatorInit = true;
+				} else {
+					navIndicatorY = approach(navIndicatorY, item.y, 16f, dt);
+				}
+				break;
+			}
+		}
+	}
+
+	private int activeSideKind() {
+		if (favoritesMode) {
+			return SIDE_FAVORITES;
+		}
+		return capeMode ? SIDE_CAPES : SIDE_SKINS;
 	}
 
 	private void drawBackdrop(DrawContext context) {
-		context.fill(0, 0, width, height, BG);
+		context.fill(0, 0, width, height, CANVAS);
+		context.fillGradient(0, 0, width, Math.max(120, headerH + 80), 0xFF111115, 0x000B0B0D);
+		for (int gy = 8; gy < footerY; gy += 18) {
+			for (int gx = mainX + 12; gx < width; gx += 18) {
+				context.fill(gx, gy, gx + 1, gy + 1, 0xFF16161B);
+			}
+		}
 	}
 
 	// ---------------------------------------------------------------------
-	// Шапка
+	// Шапка с логотипом
 	// ---------------------------------------------------------------------
 
-	private void drawHeader(DrawContext context, int mouseX, int mouseY) {
-		panel(context, headerX, headerY, headerW, HEADER_H, PANEL_BG, BORDER);
+	private void drawHeader(DrawContext context, int mouseX, int mouseY, long now) {
+		context.fill(mainX, headerDividerY, width, headerDividerY + 1, BORDER_SOFT);
 
-		Identifier head = headTexture();
-		int icon = 20;
-		int iconX = headerX + 7;
-		int iconY = headerY + (HEADER_H - icon) / 2;
-		context.fill(iconX - 1, iconY - 1, iconX + icon + 1, iconY + icon + 1, BORDER_BRIGHT);
-		context.fill(iconX, iconY, iconX + icon, iconY + icon, VIEWPORT_BG);
-		if (head != null) {
-			context.drawTexture(RenderPipelines.GUI_TEXTURED, head, iconX, iconY,
-				8f, 8f, icon, icon, 8, 8, 64, 64);
-			context.drawTexture(RenderPipelines.GUI_TEXTURED, head, iconX, iconY,
-				40f, 8f, icon, icon, 8, 8, 64, 64);
-		}
+		drawLogo(context, logoX, logoY, logoScale, LOGO_TEXT);
+		float pulse = 0.35f + 0.65f * (0.5f + 0.5f * (float) Math.sin(now / 1000.0 * Math.PI * 2 / 1.3));
+		int caretX = logoX + logoW + 2 * logoScale;
+		context.fill(caretX, logoY + 4 * logoScale, caretX + 2 * logoScale, logoY + 12 * logoScale, alpha(ACCENT, pulse));
 
-		int textX = iconX + icon + 8;
-		String title = Text.translatable("skinsies.menu.title").getString();
-		drawText(context, title, textX, headerY + 6, TEXT);
-		int titleW = textRenderer.getWidth(title);
-		String version = Text.translatable("skinsies.menu.version").getString();
-		drawText(context, version, textX + titleW + 6, headerY + 7, ACCENT_DIM);
-
-		String subtitle = Text.translatable("skinsies.menu.subtitle").getString();
-		int subMax = Math.max(18, themeRect.x() - 10 - textX);
-		subtitle = textRenderer.trimToWidth(subtitle, subMax);
-		drawText(context, subtitle, textX, headerY + 17, TEXT_FAINT);
-
-		// Часы и ONLINE
-		String clock = timeString();
+		String clock = timeShort();
 		int clockW = textRenderer.getWidth(clock);
-		int clockX = themeRect.x() - 10 - clockW;
-		drawText(context, clock, clockX, headerY + 11, TEXT_DIM);
-
-		String online = Text.translatable("skinsies.status.online").getString();
-		int onlineW = textRenderer.getWidth(online);
-		int dotX = clockX - 10;
-		int onlineX = dotX - 4 - onlineW;
-		if (onlineX > textX + titleW + 24) {
-			context.fill(dotX, headerY + 12, dotX + 4, headerY + 16, ACCENT);
-			drawText(context, online, onlineX, headerY + 11, TEXT_FAINT);
+		int clockX = themeRect.x() - 12 - clockW;
+		int tagX = caretX + 2 * logoScale + 14;
+		boolean showClock = clockX > tagX + 130;
+		int tagLimit = (showClock ? clockX : themeRect.x()) - 12;
+		if (tagX + 50 < tagLimit) {
+			String sub = Text.translatable("skinsies.menu.subtitle").getString();
+			int linesY = headerH / 2;
+			if (tagX + textRenderer.getWidth(sub) <= tagLimit) {
+				drawText(context, sub, tagX, linesY - 10, TEXT_DIM);
+				drawText(context, "fabric 1.21.11  \u00b7  minecraft", tagX, linesY + 2, TEXT_FAINT);
+			} else {
+				drawText(context, textRenderer.trimToWidth(sub, tagLimit - tagX), tagX, linesY - 4, TEXT_FAINT);
+			}
+		}
+		if (showClock) {
+			drawText(context, clock, clockX, (headerH - 8) / 2, TEXT_FAINT);
 		}
 
 		// Переключатель темы
-		boolean themeHover = themeRect.contains(mouseX, mouseY);
-		panel(context, themeRect.x(), themeRect.y(), themeRect.w(), themeRect.h(),
-			themeHover ? ITEM_BG_HOVER : ITEM_BG, themeHover ? ACCENT : BORDER_SOFT);
-		String themeLabel = "theme:" + currentTheme().label();
-		drawText(context, themeLabel, themeRect.x() + (themeRect.w() - textRenderer.getWidth(themeLabel)) / 2,
-			themeRect.y() + 4, themeHover ? ACCENT_BRIGHT : ACCENT_DIM);
+		roundedPanel(context, themeRect.x(), themeRect.y(), themeRect.w(), themeRect.h(), 6,
+			mix(SURFACE, SURFACE_HOVER, themeHoverT), mix(BORDER, alpha(ACCENT, 0.75f), themeHoverT));
+		fillRounded(context, themeRect.x() + 7, themeRect.y() + (themeRect.h() - 6) / 2, 6, 6, 3, ACCENT);
+		String themeLabel = currentTheme().label();
+		drawText(context, themeLabel, themeRect.x() + 17, themeRect.y() + 6, mix(TEXT_DIM, TEXT, themeHoverT));
 
-		boolean closeHover = closeRect.contains(mouseX, mouseY);
-		panel(context, closeRect.x(), closeRect.y(), closeRect.w(), closeRect.h(),
-			closeHover ? alpha(RED, 0.18f) : ITEM_BG, closeHover ? RED : BORDER_SOFT);
-		drawX(context, closeRect.x() + 6, closeRect.y() + 6, 6, closeHover ? RED : TEXT_DIM);
+		// Закрыть
+		int closeBg = mix(SURFACE, 0xFF2A1618, closeHoverT);
+		int closeBorder = mix(BORDER_SOFT, (RED & 0x00FFFFFF) | 0x99000000, closeHoverT);
+		roundedPanel(context, closeRect.x(), closeRect.y(), closeRect.w(), closeRect.h(), 6, closeBg, closeBorder);
+		drawX(context, closeRect.x() + 8, closeRect.y() + 8, 6, mix(TEXT_DIM, RED, closeHoverT));
 
-		if (themeHover) {
+		if (themeRect.contains(mouseX, mouseY)) {
 			context.drawTooltip(textRenderer, Text.translatable("skinsies.tooltip.theme"), mouseX, mouseY);
 		}
+	}
+
+	private void drawLogo(DrawContext context, int x, int y, int scale, int color) {
+		int cx = x;
+		for (int i = 0; i < LOGO_WORD.length(); i++) {
+			String[] rows = glyph(LOGO_WORD.charAt(i));
+			if (rows == null) {
+				continue;
+			}
+			for (int r = 0; r < rows.length; r++) {
+				String row = rows[r];
+				for (int q = 0; q < row.length(); q++) {
+					if (row.charAt(q) == '#') {
+						context.fill(cx + q * scale, y + r * scale, cx + (q + 1) * scale, y + (r + 1) * scale, color);
+					}
+				}
+			}
+			cx += rows[0].length() * scale + scale;
+		}
+	}
+
+	private static String[] glyph(char c) {
+		return switch (c) {
+			case 's' -> GLYPH_S;
+			case 'k' -> GLYPH_K;
+			case 'i' -> GLYPH_I;
+			case 'n' -> GLYPH_N;
+			case 'e' -> GLYPH_E;
+			default -> null;
+		};
 	}
 
 	// ---------------------------------------------------------------------
 	// Сайдбар
 	// ---------------------------------------------------------------------
 
-	private void drawSidebar(DrawContext context, int mouseX, int mouseY) {
-		panel(context, sidebarX, contentTop, sidebarW, contentH, PANEL_BG, BORDER);
-		drawText(context, "// NAV", sidebarX + 8, contentTop + 7, TEXT_FAINT);
-		context.fill(sidebarX + 7, contentTop + 18, sidebarX + sidebarW - 7, contentTop + 19, BORDER_SOFT);
+	private void drawSidebar(DrawContext context, int mouseX, int mouseY, long now) {
+		context.fill(0, 0, sidebarW, height, SIDEBAR_BG);
+		context.fill(sidebarW - 1, 0, sidebarW, height, BORDER_SOFT);
+
+		// Мини-вордмарк в шапке сайдбара
+		drawLogo(context, 12, 10, 1, 0xFFA6A6B0);
+		context.fill(12, 31, sidebarW - 12, 32, BORDER_SOFT);
+
+		if (sideLabelBrowseY >= 0) {
+			drawSpaced(context, Text.translatable("skinsies.section.browse").getString(), 14, sideLabelBrowseY, TEXT_FAINT, 1);
+		}
+		if (sideLabelSystemY >= 0) {
+			drawSpaced(context, Text.translatable("skinsies.section.system").getString(), 14, sideLabelSystemY, TEXT_FAINT, 1);
+		}
+
+		int active = activeSideKind();
+		for (SideItem item : sideItems) {
+			if (item.kind == active) {
+				int py = Math.round(navIndicatorY);
+				fillRounded(context, item.x(), py, item.w(), item.h(), 6, alpha(ACCENT, 0.12f));
+				fillRounded(context, item.x() + 1, py + (item.h() - 14) / 2, 2, 14, 1, ACCENT);
+				break;
+			}
+		}
 
 		for (SideItem item : sideItems) {
-			boolean active;
-			if (item.kind == SIDE_REFRESH) {
-				active = false;
-			} else if (item.kind == SIDE_FAVORITES) {
-				active = favoritesMode;
-			} else {
-				active = !favoritesMode && (item.kind == SIDE_CAPES) == capeMode;
+			boolean isActive = item.kind == active;
+			float hover = navHoverT[item.kind];
+			if (!isActive && hover > 0.01f) {
+				fillRounded(context, item.x(), item.y(), item.w(), item.h(), 6, alpha(SURFACE_HOVER, hover * 0.85f));
 			}
-			boolean hover = item.contains(mouseX, mouseY);
-
-			if (active) {
-				context.fill(item.x, item.y, item.x + item.w, item.y + item.h, alpha(ACCENT, 0.14f));
-				context.fill(item.x, item.y, item.x + 2, item.y + item.h, ACCENT);
-			} else if (hover) {
-				context.fill(item.x, item.y, item.x + item.w, item.y + item.h, ITEM_BG_HOVER);
+			if (item.kind == SIDE_REFRESH && refreshFlash > 0f) {
+				fillRounded(context, item.x(), item.y(), item.w(), item.h(), 6, alpha(ACCENT, refreshFlash * 0.2f));
 			}
 
-			String marker = active || hover ? ">" : " ";
-			int markerColor = active ? ACCENT : (hover ? ACCENT_DIM : TEXT_FAINT);
-			drawText(context, marker, item.x + 5, item.y + 7, markerColor);
-
-			Text label = switch (item.kind) {
-				case SIDE_SKINS -> Text.translatable("skinsies.tab.skins");
-				case SIDE_CAPES -> Text.translatable("skinsies.tab.capes");
-				case SIDE_FAVORITES -> Text.translatable("skinsies.tab.favorites");
-				default -> Text.translatable("skinsies.sidebar.refresh");
+			int iconCol = isActive ? ACCENT : mix(TEXT_FAINT, TEXT_DIM, hover);
+			int labelCol = isActive ? ACCENT_BRIGHT : mix(TEXT_DIM, TEXT, hover);
+			int iconX = item.x() + 9;
+			int iconY = item.y() + (item.h() - 9) / 2;
+			int labelX = item.x() + 24;
+			int labelY = item.y() + (item.h() - 8) / 2;
+			String label = switch (item.kind) {
+				case SIDE_SKINS -> Text.translatable("skinsies.tab.skins").getString();
+				case SIDE_CAPES -> Text.translatable("skinsies.tab.capes").getString();
+				case SIDE_FAVORITES -> Text.translatable("skinsies.tab.favorites").getString();
+				case SIDE_REFRESH -> Text.translatable("skinsies.sidebar.refresh").getString();
+				default -> Text.translatable("skinsies.sidebar.theme").getString();
 			};
-			int count = switch (item.kind) {
-				case SIDE_SKINS -> skinCountAll;
-				case SIDE_CAPES -> capeCountAll;
-				case SIDE_FAVORITES -> favoriteCount(capeMode);
-				default -> -1;
-			};
-			String fullLabel = label.getString();
-			boolean showCount = count >= 0 && textRenderer.getWidth(fullLabel) <= item.w - 14 - 24;
-			int labelW = Math.max(20, item.w - 14 - (showCount ? 24 : 6));
-			String text = textRenderer.trimToWidth(fullLabel, labelW);
-			int labelColor = active ? ACCENT_BRIGHT : (hover ? TEXT : TEXT_DIM);
-			drawText(context, text, item.x + 14, item.y + 7, labelColor);
+			int rightEdge = item.x() + item.w();
+			int textColorRight = isActive ? ACCENT : mix(TEXT_FAINT, TEXT_DIM, hover);
 
-			if (showCount) {
-				String c = String.format(Locale.ROOT, "%02d", count);
-				int cw = textRenderer.getWidth(c);
-				drawText(context, c, item.x + item.w - 6 - cw, item.y + 7,
-					active ? ACCENT : TEXT_FAINT);
-			} else if (item.kind == SIDE_REFRESH) {
-				String c = "R";
-				drawText(context, c, item.x + item.w - 6 - textRenderer.getWidth(c), item.y + 7,
-					hover ? ACCENT : TEXT_FAINT);
-			}
-		}
-
-		int by = navBottom + 1;
-		if (contentBottom - by > 10) {
-			context.fill(sidebarX + 7, by, sidebarX + sidebarW - 7, by + 1, BORDER_SOFT);
-			if (contentBottom - by > 22) {
-				drawText(context, Text.translatable("skinsies.menu.version").getString(),
-					sidebarX + 8, by + 5, TEXT_FAINT);
-			}
-			if (contentBottom - by > 34) {
-				drawText(context, "F7  MENU", sidebarX + 8, by + 16, TEXT_FAINT);
-			}
-			if (contentBottom - by > 46) {
-				drawText(context, ">_", sidebarX + 8, by + 27, ACCENT_DIM);
-			}
-		}
-	}
-
-	// ---------------------------------------------------------------------
-	// Центр: поиск и сетка файлов
-	// ---------------------------------------------------------------------
-
-	private void drawCenter(DrawContext context, int mouseX, int mouseY, long now) {
-		panel(context, centerX, contentTop, centerW, contentH, PANEL_BG_SOFT, BORDER);
-		int innerX = centerX + PAD;
-		int innerW = Math.max(24, centerW - PAD * 2);
-
-		// Сетка и наведение считаем заранее, чтобы подпись в поиске была актуальной
-		updateScrollBounds();
-		buildCards();
-		hoveredCard = null;
-		if (mouseX >= gridX && mouseX < gridX + gridW - SCROLLBAR
-			&& mouseY >= gridY && mouseY < gridY + gridH) {
-			for (Card card : cards) {
-				if (new Rect(card.x, card.y, cardSize, cardSize).contains(mouseX, mouseY)) {
-					hoveredCard = card;
-					break;
+			switch (item.kind) {
+				case SIDE_SKINS -> {
+					drawMask(context, ICON_SKIN, iconX, iconY, iconCol);
+					drawSideLabel(context, label, labelX, labelY, rightEdge - 26, labelCol);
+					drawSideCount(context, skinCountAll, rightEdge - 8, labelY, textColorRight);
+				}
+				case SIDE_CAPES -> {
+					drawMask(context, ICON_CAPE, iconX, iconY, iconCol);
+					drawSideLabel(context, label, labelX, labelY, rightEdge - 26, labelCol);
+					drawSideCount(context, capeCountAll, rightEdge - 8, labelY, textColorRight);
+				}
+				case SIDE_FAVORITES -> {
+					drawMask(context, ICON_STAR, iconX, iconY, iconCol);
+					drawSideLabel(context, label, labelX, labelY, rightEdge - 26, labelCol);
+					drawSideCount(context, favoriteCount(capeMode), rightEdge - 8, labelY, textColorRight);
+				}
+				case SIDE_REFRESH -> {
+					drawMask(context, ICON_REFRESH, iconX, iconY, iconCol);
+					drawSideLabel(context, label, labelX, labelY, rightEdge - 24, labelCol);
+					drawKeycapRight(context, rightEdge - 8, item.y() + (item.h() - 12) / 2, "R", mix(TEXT_FAINT, TEXT_DIM, hover));
+				}
+				default -> {
+					fillRounded(context, iconX, iconY + 1, 8, 8, 4, isActive ? ACCENT_BRIGHT : mix(ACCENT, ACCENT_BRIGHT, hover));
+					drawSideLabel(context, label, labelX, labelY, rightEdge - 24, labelCol);
+					drawKeycapRight(context, rightEdge - 8, item.y() + (item.h() - 12) / 2, "T", mix(TEXT_FAINT, TEXT_DIM, hover));
 				}
 			}
 		}
 
-		// Путь
-		String path = favoritesMode
-			? "~/config/skinsies/favorites"
-			: (capeMode ? "~/config/skinsies/capes" : "~/config/skinsies/skins");
-		String countLabel = String.format(Locale.ROOT, "%02d FILES", filtered.size());
-		int countW = textRenderer.getWidth(countLabel);
-		drawText(context, ">", innerX, pathY, ACCENT);
-		String shownPath = textRenderer.trimToWidth(path, Math.max(12, innerW - countW - 12));
-		drawText(context, shownPath, innerX + 8, pathY, TEXT_DIM);
-		drawText(context, countLabel, innerX + innerW - countW, pathY, TEXT_FAINT);
-
-		// Поиск
-		boolean searchHover = searchRect.contains(mouseX, mouseY);
-		panel(context, searchX, searchY, searchW, searchH,
-			searchFocused ? ITEM_BG_HOVER : ITEM_BG,
-			searchFocused ? ACCENT : (searchHover ? BORDER_BRIGHT : BORDER_SOFT));
-		drawText(context, ">", searchX + 6, searchY + 6, ACCENT);
-
-		boolean emptyQuery = searchQuery.isEmpty();
-		String placeholder = Text.translatable("skinsies.search").getString();
-		String shown = emptyQuery ? placeholder : textRenderer.trimToWidth(searchQuery, searchW - 26);
-		int shownColor = emptyQuery && !searchFocused ? TEXT_FAINT : TEXT;
-		drawText(context, shown, searchX + 16, searchY + 6, shownColor);
-
-		if (searchFocused && ((now / 500L) % 2L == 0L)) {
-			int caretX = searchX + 16 + textRenderer.getWidth(shown);
-			caretX = Math.min(caretX, searchX + searchW - 5);
-			context.fill(caretX, searchY + 4, caretX + 1, searchY + 16, ACCENT);
+		if (sideBottomY >= 0) {
+			context.fill(12, sideBottomY, sidebarW - 12, sideBottomY + 1, BORDER_SOFT);
+			float dotPulse = 0.55f + 0.45f * (0.5f + 0.5f * (float) Math.sin(now / 1000.0 * Math.PI * 2 / 2.2));
+			fillRounded(context, 14, sideBottomY + 11, 5, 5, 2, alpha(ACCENT, dotPulse));
+			drawSpaced(context, Text.translatable("skinsies.status.online").getString(), 24, sideBottomY + 9, TEXT_DIM, 1);
+			String version = Text.translatable("skinsies.menu.version").getString();
+			drawText(context, version, 14, sideBottomY + 24, TEXT_FAINT);
+			drawKeycapRight(context, sidebarW - 12, sideBottomY + 22, "F7", TEXT_FAINT);
 		}
+	}
 
-		if (chipW > 0) {
-			panel(context, chipX, searchY, chipW, searchH, ITEM_BG, BORDER_SOFT);
-			String chip;
-			int chipColor;
+	private void drawSideLabel(DrawContext context, String label, int x, int y, int maxRight, int color) {
+		int maxW = maxRight - x;
+		if (maxW <= 4) {
+			return;
+		}
+		drawText(context, textRenderer.trimToWidth(label, maxW), x, y, color);
+	}
+
+	private void drawSideCount(DrawContext context, int count, int right, int y, int color) {
+		String c = String.format(Locale.ROOT, "%02d", count);
+		drawText(context, c, right - textRenderer.getWidth(c), y, color);
+	}
+
+	private void drawKeycapRight(DrawContext context, int right, int y, String label, int textColor) {
+		int w = textRenderer.getWidth(label) + 6;
+		int x = right - w;
+		roundedPanel(context, x, y, w, 12, 3, SURFACE_2, BORDER_SOFT);
+		drawText(context, label, x + 3, y + 2, textColor);
+	}
+
+	// ---------------------------------------------------------------------
+	// Центр: поиск, тулбар и сетка файлов
+	// ---------------------------------------------------------------------
+
+	private void drawCenter(DrawContext context, int mouseX, int mouseY, long now) {
+		drawSearch(context, now);
+
+		int infoRight = centerX + centerW;
+		int infoX = searchX + searchW + 10;
+		if (infoRight - infoX >= 44) {
+			String info;
+			int col;
 			if (hoveredCard != null) {
-				chip = displayName(hoveredCard.file);
-				chipColor = ACCENT_BRIGHT;
+				info = displayName(hoveredCard.file);
+				col = ACCENT_DIM;
 			} else {
-				chip = Text.translatable("skinsies.search.match", filtered.size()).getString();
-				chipColor = TEXT_FAINT;
+				info = Text.translatable("skinsies.files.count",
+					String.format(Locale.ROOT, "%02d", filtered.size())).getString();
+				col = TEXT_FAINT;
 			}
-			chip = textRenderer.trimToWidth(chip, chipW - 8);
-			drawText(context, chip, chipX + (chipW - textRenderer.getWidth(chip)) / 2,
-				searchY + 6, chipColor);
+			info = textRenderer.trimToWidth(info, infoRight - infoX - 2);
+			drawText(context, info, infoRight - textRenderer.getWidth(info), (toolbarY + toolbarH - 8) / 2, col);
 		}
 
-		// Сетка
-		border(context, gridX, gridY, gridX + gridW - SCROLLBAR, gridY + gridH, BORDER_SOFT);
-
-		context.enableScissor(gridX, gridY, gridX + gridW - SCROLLBAR, gridY + gridH);
-		for (Card card : cards) {
-			drawCard(context, card);
-		}
-		context.disableScissor();
-
-		drawScrollbar(context, mouseX, mouseY);
+		// Панель списка
+		roundedPanel(context, listX, listY, listW, listH, 8, SURFACE, BORDER);
 
 		if (filtered.isEmpty()) {
-			int emptyX = gridX + (gridW - SCROLLBAR) / 2;
-			int emptyY = gridY + gridH / 2;
+			int cx = gridX + gridW / 2;
+			int cy = gridY + gridH / 2;
 			if (files.isEmpty()) {
-				drawCentered(context, Text.translatable("skinsies.empty"), emptyX, emptyY - 6, TEXT_DIM);
-				drawCentered(context, Text.translatable("skinsies.empty.path"), emptyX, emptyY + 8, TEXT_FAINT);
+				drawCentered(context, Text.translatable("skinsies.empty"), cx, cy - 10, TEXT_DIM);
+				drawCentered(context, Text.translatable("skinsies.empty.path"), cx, cy + 4, TEXT_FAINT);
 			} else if (favoritesMode && searchQuery.isEmpty()) {
-				drawCentered(context, Text.translatable("skinsies.empty.favorites"), emptyX, emptyY - 6, TEXT_DIM);
-				drawCentered(context, Text.translatable("skinsies.empty.favorites.hint"), emptyX, emptyY + 8, TEXT_FAINT);
+				drawCentered(context, Text.translatable("skinsies.empty.favorites"), cx, cy - 10, TEXT_DIM);
+				drawCentered(context, Text.translatable("skinsies.empty.favorites.hint"), cx, cy + 4, TEXT_FAINT);
 			} else {
-				drawCentered(context, Text.translatable("skinsies.empty.search"), emptyX, emptyY, TEXT_DIM);
+				drawCentered(context, Text.translatable("skinsies.empty.search"), cx, cy - 4, TEXT_DIM);
 			}
+		} else {
+			context.enableScissor(gridX, gridY, gridX + gridW, gridY + gridH);
+			for (Card card : cards) {
+				drawCard(context, card);
+			}
+			context.disableScissor();
+
+			if (scrollMax > 0) {
+				if (scrollSmooth > 0.5f) {
+					context.fillGradient(gridX, gridY, gridX + gridW, gridY + 14,
+						alpha(SURFACE, 0.96f), alpha(SURFACE, 0f));
+				}
+				if (scrollSmooth < scrollMax - 0.5f) {
+					context.fillGradient(gridX, gridY + gridH - 14, gridX + gridW, gridY + gridH,
+						alpha(SURFACE, 0f), alpha(SURFACE, 0.96f));
+				}
+			}
+		}
+
+		drawScrollbar(context);
+	}
+
+	private void drawSearch(DrawContext context, long now) {
+		int border = searchFocused ? ACCENT : mix(BORDER, BORDER_BRIGHT, searchHoverT);
+		int bg = mix(SURFACE, SURFACE_2, Math.max(searchHoverT * 0.7f, searchFocused ? 1f : 0f));
+		roundedPanel(context, searchX, searchY, searchW, searchH, 6, bg, border);
+
+		int kx = searchX + 6;
+		int ky = searchY + (searchH - 14) / 2;
+		roundedPanel(context, kx, ky, 14, 14, 4, SURFACE_2,
+			searchFocused ? alpha(ACCENT, 0.55f) : BORDER_SOFT);
+		String slash = "/";
+		drawText(context, slash, kx + (14 - textRenderer.getWidth(slash)) / 2, ky + 3, searchFocused ? ACCENT : TEXT_FAINT);
+
+		int textX = kx + 14 + 8;
+		int availW = searchX + searchW - textX - 6;
+		boolean empty = searchQuery.isEmpty();
+		String placeholder = Text.translatable("skinsies.search").getString();
+		String shown = empty ? placeholder : textRenderer.trimToWidth(searchQuery, Math.max(10, availW));
+		drawText(context, shown, textX, searchY + (searchH - 8) / 2, empty ? TEXT_FAINT : TEXT);
+
+		if (searchFocused && (now / 530L) % 2L == 0L) {
+			int caretX = textX + (empty ? 0 : textRenderer.getWidth(shown)) + 1;
+			caretX = Math.min(caretX, searchX + searchW - 5);
+			context.fill(caretX, searchY + 8, caretX + 1, searchY + 18, ACCENT);
 		}
 	}
 
@@ -900,22 +1124,28 @@ public class SkinsiesScreen extends Screen {
 		boolean selected = equalsFile(card.file, selectedFile);
 		boolean applied = equalsFile(card.file, appliedFile());
 		boolean hover = card == hoveredCard;
+		int x = card.x;
+		int y = card.y;
+		int s = cardSize;
 
-		int background = selected ? CARD_BG_SELECTED : (hover ? CARD_BG_HOVER : CARD_BG);
-		panel(context, card.x, card.y, cardSize, cardSize, background,
-			selected ? ACCENT : (hover ? BORDER_BRIGHT : BORDER_SOFT));
+		if (selected) {
+			fillRounded(context, x - 1, y - 1, s + 2, s + 2, 9, alpha(ACCENT, 0.10f + 0.14f * selectGlow));
+		}
+		float hov = hover ? cardHoverT : 0f;
+		int bg = selected ? CARD_BG_SELECTED : mix(CARD_BG, CARD_BG_HOVER, hov);
+		int bd = selected ? ACCENT : mix(BORDER_SOFT, BORDER_BRIGHT, hov);
+		roundedPanel(context, x, y, s, s, 8, bg, bd);
 
-		int inset = cardSize >= 44 ? 6 : 4;
-		int thumb = cardSize - inset * 2;
+		int inset = s >= 52 ? 7 : 5;
+		int thumb = s - inset * 2;
 		if (thumb >= 12 && bodyModel() != null) {
 			CustomSkinManager.PreviewTexture preview = previewOf(card.file, capeMode);
 			if (preview != null) {
 				float scale = 0.97f * thumb / 2.125f;
-				int x1 = card.x + inset;
-				int y1 = card.y + inset;
+				int x1 = x + inset;
+				int y1 = y + inset;
 				int x2 = x1 + thumb;
 				int y2 = y1 + thumb;
-
 				if (capeMode && capeModel != null) {
 					Identifier body = baseBodyTexture();
 					if (body != null) {
@@ -931,40 +1161,27 @@ public class SkinsiesScreen extends Screen {
 			}
 		}
 
-		if (selected) {
-			context.fill(card.x, card.y, card.x + 2, card.y + cardSize, ACCENT);
+		if (s >= 40 && manager().isFavorite(capeMode, card.file)) {
+			drawMask(context, ICON_STAR, x + s - 13, y + 4, AMBER);
 		}
-
 		if (applied) {
-			context.fill(card.x + 4, card.y + cardSize - 3, card.x + cardSize - 4, card.y + cardSize - 1, ACCENT);
+			fillRounded(context, x + s - 11, y + s - 11, 5, 5, 2, ACCENT);
 		}
-
-		if (cardSize >= 40 && manager().isFavorite(capeMode, card.file)) {
-			drawStar(context, card.x + cardSize - 11, card.y + 2, AMBER);
-		}
-
-		if (cardSize >= 36) {
+		if (s >= 44) {
 			String index = String.format(Locale.ROOT, "%02d", card.index + 1);
-			drawText(context, index, card.x + 3, card.y + cardSize - 10,
-				selected ? ACCENT : TEXT_FAINT);
+			drawText(context, index, x + 6, y + s - 12, selected ? ACCENT_DIM : TEXT_FAINT);
 		}
 	}
 
-	private void drawScrollbar(DrawContext context, int mouseX, int mouseY) {
-		int trackX = gridX + gridW - SCROLLBAR + 1;
-		int trackW = SCROLLBAR - 2;
-		context.fill(trackX, gridY, trackX + trackW, gridY + gridH, TRACK_BG);
-		border(context, trackX, gridY, trackX + trackW, gridY + gridH, BORDER_SOFT);
+	private void drawScrollbar(DrawContext context) {
 		if (scrollMax <= 0) {
 			return;
 		}
-
+		fillRounded(context, scrollbarX, scrollbarY, 4, scrollbarH, 2, 0xFF1A1A1F);
 		int thumbH = scrollThumbHeight();
 		int thumbY = scrollThumbY(thumbH);
-		boolean hover = mouseX >= trackX - 2 && mouseX < trackX + trackW + 2
-			&& mouseY >= gridY && mouseY < gridY + gridH;
-		int color = draggingScrollbar || hover ? ACCENT : ACCENT_DIM;
-		context.fill(trackX, thumbY, trackX + trackW, thumbY + thumbH, color);
+		int col = mix(ACCENT_DIM, ACCENT, Math.max(scrollbarHoverT, draggingScrollbar ? 1f : 0f));
+		fillRounded(context, scrollbarX, thumbY, 4, thumbH, 2, col);
 	}
 
 	private int contentHeight() {
@@ -977,7 +1194,7 @@ public class SkinsiesScreen extends Screen {
 		if (content <= gridH) {
 			return gridH;
 		}
-		return MathHelper.clamp(gridH * gridH / content, 18, gridH);
+		return MathHelper.clamp(gridH * gridH / content, 22, gridH);
 	}
 
 	private int scrollThumbY(int thumbH) {
@@ -993,100 +1210,113 @@ public class SkinsiesScreen extends Screen {
 	// ---------------------------------------------------------------------
 
 	private void drawPreviewPanel(DrawContext context, int mouseX, int mouseY) {
-		panel(context, previewPanelX, previewPanelY, previewPanelW, previewPanelH, PANEL_BG, BORDER);
+		roundedPanel(context, previewX, previewY, previewW, previewH, 8, SURFACE, BORDER);
 
-		context.fill(viewportX, viewportY, viewportX + viewportW, viewportY + viewportH, VIEWPORT_BG);
-		border(context, viewportX, viewportY, viewportX + viewportW, viewportY + viewportH, BORDER_SOFT);
+		// Вьюпорт
+		roundedPanel(context, viewportX, viewportY, viewportW, viewportH, 6, VIEWPORT_BG, BORDER_SOFT);
+		context.enableScissor(viewportX + 2, viewportY + 2, viewportX + viewportW - 2, viewportY + viewportH - 2);
+		context.fillGradient(viewportX + 2, viewportY + 2, viewportX + viewportW - 2, viewportY + viewportH - 2,
+			0x301E1E28, 0x00000000);
+		for (int gy = viewportY + 8; gy < viewportY + viewportH - 2; gy += 12) {
+			for (int gx = viewportX + 8; gx < viewportX + viewportW - 2; gx += 12) {
+				context.fill(gx, gy, gx + 1, gy + 1, 0x14FFFFFF);
+			}
+		}
 		renderBigPreview(context);
+		context.disableScissor();
 
 		drawText(context, String.format(Locale.ROOT, "x%.2f", zoom),
-			viewportX + 5, viewportY + viewportH - 12, TEXT_FAINT);
+			viewportX + 6, viewportY + viewportH - 12, TEXT_FAINT);
 
 		CustomSkinManager.PreviewTexture selected = selectedPreview();
 		if (selected != null) {
 			boolean hd = selected.width() > 64 || selected.height() > 64;
-			panel(context, hdBadgeRect.x(), hdBadgeRect.y(), hdBadgeRect.w(), hdBadgeRect.h(),
-				hd ? alpha(ACCENT, 0.18f) : ITEM_BG, hd ? ACCENT : BORDER_SOFT);
+			int bx = hdBadgeRect.x();
+			int by = hdBadgeRect.y();
+			roundedPanel(context, bx, by, hdBadgeRect.w(), hdBadgeRect.h(), 4,
+				hd ? mix(SURFACE_2, ACCENT, 0.22f) : alpha(SURFACE_2, 0.85f),
+				hd ? alpha(ACCENT, 0.65f) : BORDER_SOFT);
 			String badge = hd ? "HD" : "SD";
-			drawText(context, badge, hdBadgeRect.x() + (hdBadgeRect.w() - textRenderer.getWidth(badge)) / 2,
-				hdBadgeRect.y() + 2, hd ? ACCENT_BRIGHT : TEXT_FAINT);
+			drawText(context, badge, bx + (hdBadgeRect.w() - textRenderer.getWidth(badge)) / 2, by + 3,
+				hd ? ACCENT_BRIGHT : TEXT_FAINT);
 		}
 
-		boolean modelHover = modelBadgeRect.contains(mouseX, mouseY);
-		panel(context, modelBadgeRect.x(), modelBadgeRect.y(), modelBadgeRect.w(), modelBadgeRect.h(),
-			modelHover ? ITEM_BG_HOVER : ITEM_BG, modelHover ? ACCENT : BORDER_SOFT);
+		// Бейдж модели
+		roundedPanel(context, modelBadgeRect.x(), modelBadgeRect.y(), modelBadgeRect.w(), modelBadgeRect.h(), 4,
+			alpha(mix(SURFACE_2, SURFACE_HOVER, modelHoverT), 0.9f),
+			mix(BORDER_SOFT, ACCENT, modelHoverT));
 		String modelText = Text.translatable(slim ? "skinsies.model.short.slim" : "skinsies.model.short.wide").getString();
 		drawText(context, modelText, modelBadgeRect.x() + (modelBadgeRect.w() - textRenderer.getWidth(modelText)) / 2,
-			modelBadgeRect.y() + 2, modelHover ? ACCENT_BRIGHT : TEXT_DIM);
+			modelBadgeRect.y() + 3, mix(TEXT_DIM, ACCENT_BRIGHT, modelHoverT));
 
-		if (viewportH >= 46) {
-			drawMiniControl(context, resetViewRect, "R", mouseX, mouseY);
-			drawMiniControl(context, zoomOutRect, "-", mouseX, mouseY);
-			drawMiniControl(context, zoomInRect, "+", mouseX, mouseY);
+		if (viewportH >= 60) {
+			drawMiniControl(context, resetViewRect, "R", resetViewHoverT);
+			drawMiniControl(context, zoomOutRect, "-", zoomOutHoverT);
+			drawMiniControl(context, zoomInRect, "+", zoomInHoverT);
 		}
-		if (modelHover) {
+		if (modelBadgeRect.contains(mouseX, mouseY)) {
 			context.drawTooltip(textRenderer, Text.translatable("skinsies.tooltip.model"), mouseX, mouseY);
-		} else if (resetViewRect.contains(mouseX, mouseY)) {
+		} else if (viewportH >= 60 && resetViewRect.contains(mouseX, mouseY)) {
 			context.drawTooltip(textRenderer, Text.translatable("skinsies.tooltip.resetview"), mouseX, mouseY);
-		} else if (zoomInRect.contains(mouseX, mouseY)) {
+		} else if (viewportH >= 60 && zoomInRect.contains(mouseX, mouseY)) {
 			context.drawTooltip(textRenderer, Text.translatable("skinsies.tooltip.zoomin"), mouseX, mouseY);
-		} else if (zoomOutRect.contains(mouseX, mouseY)) {
+		} else if (viewportH >= 60 && zoomOutRect.contains(mouseX, mouseY)) {
 			context.drawTooltip(textRenderer, Text.translatable("skinsies.tooltip.zoomout"), mouseX, mouseY);
 		}
 
-		// Имя и характеристики
 		boolean hasSelection = selectedFile != null && !selectedFile.isEmpty();
-		boolean favorite = hasSelection && manager().isFavorite(capeMode, selectedFile);
-		boolean starHover = hasSelection && favoriteRect.contains(mouseX, mouseY);
-		if (hasSelection) {
-			int starColor = favorite ? AMBER : (starHover ? AMBER : TEXT_FAINT);
-			drawStar(context, favoriteRect.x() + 1, favoriteRect.y() + 1, starColor);
-			if (starHover) {
-				context.drawTooltip(textRenderer,
-					Text.translatable(favorite ? "skinsies.tooltip.unfavorite" : "skinsies.tooltip.favorite"),
-					mouseX, mouseY);
+
+		if (infoNameY >= 0) {
+			boolean favorite = hasSelection && manager().isFavorite(capeMode, selectedFile);
+			boolean starHover = hasSelection && favoriteRect.contains(mouseX, mouseY);
+			if (hasSelection) {
+				if (favHoverT > 0.01f) {
+					fillRounded(context, favoriteRect.x(), favoriteRect.y(), 14, 14, 4, alpha(SURFACE_HOVER, favHoverT));
+				}
+				int starColor = favorite ? AMBER : mix(TEXT_FAINT, AMBER, favHoverT);
+				drawMask(context, ICON_STAR, favoriteRect.x() + 3, favoriteRect.y() + 3, starColor);
+				if (favHoverT > 0.02f) {
+					context.drawTooltip(textRenderer,
+						Text.translatable(favorite ? "skinsies.tooltip.unfavorite" : "skinsies.tooltip.favorite"),
+						mouseX, mouseY);
+				}
 			}
+
+			int nameW = Math.max(16, viewportW - (hasSelection ? 18 : 0));
+			fillRounded(context, viewportX, infoNameY + 2, 4, 4, 2, hasSelection ? ACCENT : TEXT_FAINT);
+			String name = hasSelection
+				? textRenderer.trimToWidth(displayName(selectedFile), nameW - 8)
+				: textRenderer.trimToWidth(Text.translatable("skinsies.current.none").getString(), nameW - 8);
+			drawText(context, name, viewportX + 8, infoNameY, hasSelection ? TEXT : TEXT_DIM);
+
+			String meta;
+			if (selected != null) {
+				String kind = Text.translatable(capeMode ? "skinsies.preview.cape" : "skinsies.preview.skin").getString();
+				meta = selected.width() + "x" + selected.height() + " px  \u00b7  " + kind
+					+ "  \u00b7  " + (selected.width() > 64 || selected.height() > 64 ? "HD" : "SD");
+				if (equalsFile(selectedFile, appliedFile())) {
+					meta += "  \u00b7  " + Text.translatable("skinsies.preview.applied").getString();
+				}
+			} else {
+				meta = "\u2014";
+			}
+			meta = textRenderer.trimToWidth(meta, viewportW);
+			drawText(context, meta, viewportX, infoMetaY,
+				equalsFile(selectedFile, appliedFile()) && selected != null ? ACCENT_DIM : TEXT_FAINT);
 		}
 
-		int nameW = Math.max(16, viewportW - (hasSelection ? favoriteRect.w() + 4 : 0));
-		drawText(context, ">", viewportX, infoNameY, ACCENT);
-		String name = hasSelection
-			? textRenderer.trimToWidth(displayName(selectedFile), nameW - 8)
-			: textRenderer.trimToWidth(Text.translatable("skinsies.current.none").getString(), nameW - 8);
-		drawText(context, name, viewportX + 8, infoNameY, hasSelection ? TEXT : TEXT_DIM);
-
-		String meta;
-		if (selected != null) {
-			String kind = Text.translatable(capeMode ? "skinsies.preview.cape" : "skinsies.preview.skin").getString();
-			meta = selected.width() + "x" + selected.height() + " px  ·  " + kind
-				+ "  ·  " + (selected.width() > 64 || selected.height() > 64 ? "HD" : "SD");
-			if (equalsFile(selectedFile, appliedFile())) {
-				meta += "  ·  " + Text.translatable("skinsies.preview.applied").getString();
-			}
-		} else {
-			meta = "—";
-		}
-		meta = textRenderer.trimToWidth(meta, viewportW);
-		drawText(context, meta, viewportX, infoMetaY,
-			equalsFile(selectedFile, appliedFile()) && selected != null ? ACCENT_DIM : TEXT_FAINT);
-
-		boolean resetHover = mouseX >= resetX && mouseX < resetX + resetW
-			&& mouseY >= btnY && mouseY < btnY + btnH;
 		boolean resetEnabled = selectedFile != null || appliedFile() != null;
-		drawButton(context, resetX, btnY, resetW, btnH,
-			Text.translatable("skinsies.button.reset"), false, resetEnabled, resetHover);
-
-		boolean applyHover = mouseX >= applyX && mouseX < applyX + applyW
-			&& mouseY >= btnY && mouseY < btnY + btnH;
-		drawButton(context, applyX, btnY, applyW, btnH,
-			Text.translatable("skinsies.button.apply"), true, selectedFile != null, applyHover);
+		drawButton(context, resetX, btnY, resetW, btnH, Text.translatable("skinsies.button.reset"),
+			false, resetEnabled, resetHoverT);
+		drawButton(context, applyX, btnY, applyW, btnH, Text.translatable("skinsies.button.apply"),
+			true, selectedFile != null, applyHoverT);
 	}
 
-	private void drawMiniControl(DrawContext context, Rect r, String label, int mouseX, int mouseY) {
-		boolean hover = r.contains(mouseX, mouseY);
-		panel(context, r.x(), r.y(), r.w(), r.h(), hover ? ITEM_BG_HOVER : ITEM_BG, hover ? ACCENT : BORDER_SOFT);
-		int color = hover ? ACCENT_BRIGHT : TEXT_DIM;
-		drawText(context, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2, r.y() + 3, color);
+	private void drawMiniControl(DrawContext context, Rect r, String label, float hover) {
+		roundedPanel(context, r.x(), r.y(), r.w(), r.h(), 4,
+			alpha(mix(SURFACE_2, SURFACE_HOVER, hover), 0.92f), mix(BORDER_SOFT, ACCENT, hover));
+		drawText(context, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2, r.y() + 4,
+			mix(TEXT_DIM, ACCENT_BRIGHT, hover));
 	}
 
 	private void renderBigPreview(DrawContext context) {
@@ -1119,66 +1349,41 @@ public class SkinsiesScreen extends Screen {
 	}
 
 	// ---------------------------------------------------------------------
-	// Нижний системный лог
+	// Нижняя строка статуса
 	// ---------------------------------------------------------------------
 
 	private void drawFooter(DrawContext context, long now) {
-		panel(context, headerX, logY, headerW, logH, PANEL_BG, BORDER);
-		String logTitle = Text.translatable("skinsies.log.title").getString();
-		drawText(context, logTitle, headerX + 9, logY + 6, ACCENT_DIM);
-		int dividerX = headerX + 9 + textRenderer.getWidth(logTitle) + 8;
-		context.fill(dividerX, logY + 4, dividerX + 1, logY + logH - 4, BORDER_SOFT);
+		context.fill(mainX, footerY, width, height, FOOTER_BG);
+		context.fill(mainX, footerY, width, footerY + 1, BORDER_SOFT);
+		int textY = footerY + (footerH - 8) / 2;
+		int x = mainX + 12;
+		drawText(context, ">", x, textY, ACCENT);
+		x += 9;
 
 		String online = Text.translatable("skinsies.status.online").getString();
 		long up = Math.max(0L, (now - sessionStart) / 1000L);
 		String upText = String.format(Locale.ROOT, "T+%02d:%02d", (up / 60L) % 100L, up % 60L);
-		int rightW = Math.max(textRenderer.getWidth(online) + 8, textRenderer.getWidth(upText));
-		int rightX = headerX + headerW - 8 - rightW;
-		context.fill(rightX - 6, logY + 4, rightX - 5, logY + logH - 4, BORDER_SOFT);
-		context.fill(rightX, logY + 7, rightX + 4, logY + 11, ACCENT);
-		drawText(context, online, rightX + 7, logY + 6, TEXT_FAINT);
-		drawText(context, upText, rightX, logY + logH - 14, TEXT_FAINT);
+		int rx = width - 12;
+		int upW = textRenderer.getWidth(upText);
+		drawText(context, upText, rx - upW, textY, TEXT_FAINT);
+		int onlineW = textRenderer.getWidth(online);
+		int onlineX = rx - upW - 14 - onlineW;
+		float dotPulse = 0.55f + 0.45f * (0.5f + 0.5f * (float) Math.sin(now / 1000.0 * Math.PI * 2 / 2.2));
+		fillRounded(context, onlineX - 8, textY + 2, 4, 4, 2, alpha(ACCENT, dotPulse));
+		drawText(context, online, onlineX, textY, TEXT_FAINT);
 
-		int logX = dividerX + 8;
-		int avail = Math.max(24, rightX - 8 - logX);
-		int newestY = logY + logH - 14;
-		int olderY = logY + 6;
-		if (log.size() > 1) {
-			drawLogLine(context, log.get(log.size() - 2), logX, olderY, avail, false, now);
-		}
-		if (!log.isEmpty()) {
-			drawLogLine(context, log.get(log.size() - 1), logX, newestY, avail, true, now);
-		}
-	}
-
-	private void drawLogLine(DrawContext context, LogEntry entry, int x, int y, int maxW,
-							 boolean newest, long now) {
-		String time = "[" + entry.time() + "] ";
-		String tag = entry.tag() + " ";
-		boolean compact = maxW < 220;
-		if (compact) {
-			time = "";
-		}
-		int timeW = textRenderer.getWidth(time);
-		int tagW = textRenderer.getWidth(tag);
-		int msgW = Math.max(0, maxW - timeW - tagW);
-
-		String msg = entry.text();
-		if (newest) {
-			int chars = (int) Math.min(msg.length(), Math.max(0L, now - entry.createdAt()) / 14L);
-			msg = msg.substring(0, chars);
-		}
-		msg = textRenderer.trimToWidth(msg, msgW);
-
-		int msgX = x + timeW + tagW;
-		drawText(context, time, x, y, TEXT_FAINT);
-		drawText(context, tag, x + timeW, y, entry.tagColor());
-		drawText(context, msg, msgX, y, newest ? TEXT : TEXT_DIM);
-
-		if (newest) {
-			int cx = msgX + textRenderer.getWidth(msg) + 2;
-			if (cx + 4 < x + maxW) {
-				context.fill(cx, y - 1, cx + 4, y + 8, ACCENT);
+		int rightLimit = onlineX - 16;
+		if (!log.isEmpty() && rightLimit - x > 30) {
+			LogEntry entry = log.get(log.size() - 1);
+			drawText(context, entry.tag(), x, textY, entry.tagColor());
+			x += textRenderer.getWidth(entry.tag()) + 7;
+			int chars = (int) Math.min(entry.text().length(), Math.max(0L, now - entry.createdAt()) / 12L);
+			String msg = entry.text().substring(0, chars);
+			msg = textRenderer.trimToWidth(msg, Math.max(10, rightLimit - x));
+			drawText(context, msg, x, textY, TEXT_DIM);
+			int cx = x + textRenderer.getWidth(msg) + 2;
+			if (cx + 4 < rightLimit && (now / 500L) % 2L == 0L) {
+				context.fill(cx, textY, cx + 4, textY + 8, ACCENT);
 			}
 		}
 	}
@@ -1201,7 +1406,6 @@ public class SkinsiesScreen extends Screen {
 			close();
 			return true;
 		}
-
 		if (themeRect.contains(mouseX, mouseY)) {
 			cycleTheme();
 			return true;
@@ -1213,6 +1417,8 @@ public class SkinsiesScreen extends Screen {
 			}
 			if (item.kind == SIDE_REFRESH) {
 				refresh();
+			} else if (item.kind == SIDE_THEME) {
+				cycleTheme();
 			} else if (item.kind == SIDE_FAVORITES) {
 				toggleFavoritesView();
 			} else {
@@ -1231,7 +1437,7 @@ public class SkinsiesScreen extends Screen {
 			toggleModel();
 			return true;
 		}
-		if (resetViewRect.contains(mouseX, mouseY)) {
+		if (viewportH >= 60 && resetViewRect.contains(mouseX, mouseY)) {
 			xRotation = DEFAULT_PITCH;
 			yRotation = capeMode ? CAPE_YAW : SKIN_YAW;
 			yawVelocity = 0f;
@@ -1240,28 +1446,27 @@ public class SkinsiesScreen extends Screen {
 			clickSound();
 			return true;
 		}
-		if (zoomInRect.contains(mouseX, mouseY)) {
+		if (viewportH >= 60 && zoomInRect.contains(mouseX, mouseY)) {
 			zoomTarget = MathHelper.clamp(zoomTarget + 0.15f, ZOOM_MIN, ZOOM_MAX);
 			lastInteractionMs = now;
 			clickSound();
 			return true;
 		}
-		if (zoomOutRect.contains(mouseX, mouseY)) {
+		if (viewportH >= 60 && zoomOutRect.contains(mouseX, mouseY)) {
 			zoomTarget = MathHelper.clamp(zoomTarget - 0.15f, ZOOM_MIN, ZOOM_MAX);
 			lastInteractionMs = now;
 			clickSound();
 			return true;
 		}
-		if (selectedFile != null && favoriteRect.contains(mouseX, mouseY)) {
+		if (infoNameY >= 0 && selectedFile != null && favoriteRect.contains(mouseX, mouseY)) {
 			toggleFavorite();
 			return true;
 		}
 
-		boolean overGrid = mouseX >= gridX && mouseX < gridX + gridW - SCROLLBAR
-			&& mouseY >= gridY && mouseY < gridY + gridH;
+		boolean overGrid = mouseX >= gridX && mouseX < gridX + gridW && mouseY >= gridY && mouseY < gridY + gridH;
 		if (overGrid) {
 			for (Card card : cards) {
-				if (new Rect(card.x, card.y, cardSize, cardSize).contains(mouseX, mouseY)) {
+				if (mouseX >= card.x && mouseX < card.x + cardSize && mouseY >= card.y && mouseY < card.y + cardSize) {
 					boolean alreadySelected = equalsFile(card.file, selectedFile);
 					selectFile(card.file);
 					if (doubled && alreadySelected) {
@@ -1272,13 +1477,9 @@ public class SkinsiesScreen extends Screen {
 			}
 		}
 
-		if (scrollMax > 0 && mouseX >= gridX + gridW - SCROLLBAR && mouseX < gridX + gridW
-			&& mouseY >= gridY && mouseY < gridY + gridH) {
-			int thumbH = scrollThumbHeight();
-			int thumbY = scrollThumbY(thumbH);
-			scrollGrab = MathHelper.clamp(mouseY - thumbY, 0, thumbH);
-			draggingScrollbar = true;
-			updateScrollFromMouse(mouseY);
+		if (scrollMax > 0 && mouseX >= scrollbarX - 6 && mouseX < listX + listW
+			&& mouseY >= scrollbarY - 4 && mouseY < scrollbarY + scrollbarH + 4) {
+			beginScrollDrag(mouseY);
 			return true;
 		}
 
@@ -1337,15 +1538,29 @@ public class SkinsiesScreen extends Screen {
 			lastInteractionMs = System.currentTimeMillis();
 			return true;
 		}
-		if (mouseX >= gridX && mouseX < gridX + gridW
-			&& mouseY >= gridY && mouseY < gridY + gridH
+		if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + listH
 			&& scrollMax > 0) {
-			int step = Math.max(12, cardSize + CARD_GAP);
-			int delta = (int) Math.round(verticalAmount * step);
-			scrollOffset = MathHelper.clamp(scrollOffset - delta, 0, scrollMax);
+			int step = Math.max(18, cardSize + CARD_GAP);
+			scrollBy(-Math.round((float) verticalAmount * step));
 			return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+	}
+
+	private void scrollBy(int delta) {
+		scrollTarget = MathHelper.clamp(scrollTarget + delta, 0, scrollMax);
+	}
+
+	private void beginScrollDrag(double mouseY) {
+		int thumbH = scrollThumbHeight();
+		int thumbY = scrollThumbY(thumbH);
+		if (mouseY >= thumbY && mouseY < thumbY + thumbH) {
+			scrollGrab = mouseY - thumbY;
+		} else {
+			scrollGrab = thumbH / 2.0;
+		}
+		draggingScrollbar = true;
+		updateScrollFromMouse(mouseY);
 	}
 
 	@Override
@@ -1397,6 +1612,30 @@ public class SkinsiesScreen extends Screen {
 				moveSelection(1, 0);
 				return true;
 			}
+			if (key == GLFW.GLFW_KEY_PAGE_UP) {
+				scrollBy(-Math.max(cardSize, gridH - cardSize));
+				return true;
+			}
+			if (key == GLFW.GLFW_KEY_PAGE_DOWN) {
+				scrollBy(Math.max(cardSize, gridH - cardSize));
+				return true;
+			}
+			if (key == GLFW.GLFW_KEY_HOME) {
+				scrollTarget = 0;
+				return true;
+			}
+			if (key == GLFW.GLFW_KEY_END) {
+				scrollTarget = scrollMax;
+				return true;
+			}
+			if (key == GLFW.GLFW_KEY_R) {
+				refresh();
+				return true;
+			}
+			if (key == GLFW.GLFW_KEY_T) {
+				cycleTheme();
+				return true;
+			}
 		}
 		return super.keyPressed(input);
 	}
@@ -1429,8 +1668,9 @@ public class SkinsiesScreen extends Screen {
 	private void updateScrollFromMouse(double mouseY) {
 		int thumbH = scrollThumbHeight();
 		int track = Math.max(1, gridH - thumbH);
-		double offset = (mouseY - scrollGrab - gridY) / track;
-		scrollOffset = MathHelper.clamp((int) Math.round(offset * scrollMax), 0, scrollMax);
+		double ratio = MathHelper.clamp((mouseY - scrollGrab - gridY) / track, 0.0, 1.0);
+		scrollTarget = (int) Math.round(ratio * scrollMax);
+		scrollSmooth = scrollTarget;
 	}
 
 	private void selectFile(String file) {
@@ -1441,6 +1681,7 @@ public class SkinsiesScreen extends Screen {
 			return;
 		}
 		selectedFile = file;
+		selectGlow = 0.3f;
 		addLog("CMD", TEXT_DIM, Text.translatable("skinsies.log.select", kindWord(), displayName(file)).getString());
 		clickSound();
 	}
@@ -1456,8 +1697,9 @@ public class SkinsiesScreen extends Screen {
 		yRotation = cape ? CAPE_YAW : SKIN_YAW;
 		yawVelocity = 0f;
 		zoomTarget = 1f;
-		scrollOffset = 0;
+		scrollTarget = 0;
 		scrollSmooth = 0f;
+		selectGlow = 0.3f;
 		searchQuery = "";
 		selectedFile = savedFile(cape);
 		reloadFiles();
@@ -1469,7 +1711,7 @@ public class SkinsiesScreen extends Screen {
 
 	private void toggleFavoritesView() {
 		favoritesMode = !favoritesMode;
-		scrollOffset = 0;
+		scrollTarget = 0;
 		scrollSmooth = 0f;
 		applyFilter(true);
 		addLog("SYS", AMBER, Text.translatable(favoritesMode
@@ -1507,6 +1749,7 @@ public class SkinsiesScreen extends Screen {
 		reloadFiles();
 		refreshCounts();
 		updateScrollBounds();
+		refreshFlash = 1f;
 		addLog("SYS", INFO, Text.translatable("skinsies.log.refresh",
 			capeMode ? "capes" : "skins").getString());
 		addLog("SYS", INFO, scanLine());
@@ -1588,21 +1831,21 @@ public class SkinsiesScreen extends Screen {
 		col = MathHelper.clamp(col + dc, 0, cols - 1);
 		row = MathHelper.clamp(row + dr, 0, Math.max(0, rows - 1));
 		int next = MathHelper.clamp(row * cols + col, 0, filtered.size() - 1);
-		String file = filtered.get(next);
-		selectFile(file);
+		selectFile(filtered.get(next));
 		ensureVisible(next);
 	}
 
 	private void ensureVisible(int index) {
 		int row = index / cols;
-		int top = row * (cardSize + CARD_GAP);
+		int rowH = cardSize + CARD_GAP;
+		int top = row * rowH;
 		int bottom = top + cardSize;
-		if (top < scrollOffset) {
-			scrollOffset = top;
-		} else if (bottom > scrollOffset + gridH) {
-			scrollOffset = bottom - gridH;
+		if (top < scrollTarget) {
+			scrollTarget = top;
+		} else if (bottom > scrollTarget + gridH) {
+			scrollTarget = bottom - gridH;
 		}
-		scrollOffset = MathHelper.clamp(scrollOffset, 0, scrollMax);
+		scrollTarget = MathHelper.clamp(scrollTarget, 0, scrollMax);
 	}
 
 	private String kindWord() {
@@ -1642,20 +1885,54 @@ public class SkinsiesScreen extends Screen {
 	// Помощники отрисовки
 	// ---------------------------------------------------------------------
 
-	private static void panel(DrawContext context, int x, int y, int w, int h, int background, int borderColor) {
-		context.fill(x, y, x + w, y + h, background);
-		border(context, x, y, x + w, y + h, borderColor);
+	private static void roundedPanel(DrawContext context, int x, int y, int w, int h, int radius,
+									 int background, int borderColor) {
+		if (w <= 0 || h <= 0) {
+			return;
+		}
+		if (borderColor != 0) {
+			fillRounded(context, x, y, w, h, radius, borderColor);
+			fillRounded(context, x + 1, y + 1, w - 2, h - 2, Math.max(0, radius - 1), background);
+		} else {
+			fillRounded(context, x, y, w, h, radius, background);
+		}
 	}
 
-	private static void border(DrawContext context, int left, int top, int right, int bottom, int color) {
-		context.fill(left, top, right, top + 1, color);
-		context.fill(left, bottom - 1, right, bottom, color);
-		context.fill(left, top + 1, left + 1, bottom - 1, color);
-		context.fill(right - 1, top + 1, right, bottom - 1, color);
+	private static void fillRounded(DrawContext context, int x, int y, int w, int h, int radius, int color) {
+		if (w <= 0 || h <= 0) {
+			return;
+		}
+		int r = Math.min(radius, Math.min(w, h) / 2);
+		if (r <= 0) {
+			context.fill(x, y, x + w, y + h, color);
+			return;
+		}
+		context.fill(x + r, y, x + w - r, y + h, color);
+		context.fill(x, y + r, x + w, y + h - r, color);
+		for (int i = 0; i < r; i++) {
+			int inset = cornerInset(r, i);
+			context.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
+			context.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, color);
+		}
+	}
+
+	private static int cornerInset(int r, int row) {
+		double d = r - row - 0.5;
+		double inner = Math.sqrt(Math.max(0.0, (double) r * r - d * d));
+		return (int) Math.round(r - inner);
 	}
 
 	private void drawText(DrawContext context, String text, int x, int y, int color) {
 		context.drawText(textRenderer, text, x, y, color, false);
+	}
+
+	private void drawSpaced(DrawContext context, String text, int x, int y, int color, int spacing) {
+		int cx = x;
+		for (int i = 0; i < text.length(); i++) {
+			String ch = String.valueOf(text.charAt(i));
+			context.drawText(textRenderer, ch, cx, y, color, false);
+			cx += textRenderer.getWidth(ch) + spacing;
+		}
 	}
 
 	private void drawCentered(DrawContext context, Text text, int centerX, int y, int color) {
@@ -1664,26 +1941,22 @@ public class SkinsiesScreen extends Screen {
 	}
 
 	private void drawButton(DrawContext context, int x, int y, int w, int h, Text label,
-							boolean primary, boolean enabled, boolean hover) {
+							boolean primary, boolean enabled, float hover) {
 		int background;
 		int borderColor;
 		int textColor;
-
 		if (primary) {
-			background = enabled ? (hover ? ACCENT_BRIGHT : ACCENT) : DISABLED_BG;
-			borderColor = enabled ? (hover ? ACCENT_BRIGHT : ACCENT) : BORDER_SOFT;
+			background = enabled ? mix(ACCENT, ACCENT_BRIGHT, hover) : DISABLED_BG;
+			borderColor = enabled ? mix(ACCENT, ACCENT_BRIGHT, hover) : BORDER_SOFT;
 			textColor = enabled ? TEXT_DARK : DISABLED_TEXT;
 		} else {
-			background = hover && enabled ? ITEM_BG_HOVER : ITEM_BG;
-			borderColor = hover && enabled ? ACCENT : (enabled ? BORDER : BORDER_SOFT);
-			textColor = enabled ? (hover ? ACCENT_BRIGHT : TEXT_DIM) : DISABLED_TEXT;
+			background = enabled ? mix(SURFACE_2, SURFACE_HOVER, hover) : DISABLED_BG;
+			borderColor = enabled ? mix(BORDER, ACCENT, hover) : BORDER_SOFT;
+			textColor = enabled ? mix(TEXT_DIM, ACCENT_BRIGHT, hover) : DISABLED_TEXT;
 		}
-
-		panel(context, x, y, w, h, background, borderColor);
-
+		roundedPanel(context, x, y, w, h, 6, background, borderColor);
 		String shown = textRenderer.trimToWidth(label.getString(), w - 8);
-		drawText(context, shown, x + (w - textRenderer.getWidth(shown)) / 2,
-			y + (h - 8) / 2, textColor);
+		drawText(context, shown, x + (w - textRenderer.getWidth(shown)) / 2, y + (h - 8) / 2, textColor);
 	}
 
 	private static void drawX(DrawContext context, int x, int y, int size, int color) {
@@ -1693,24 +1966,12 @@ public class SkinsiesScreen extends Screen {
 		}
 	}
 
-	private static final String[] STAR = {
-		"....#....",
-		"....#....",
-		"...###...",
-		"..#####..",
-		"#########",
-		"..#####..",
-		"...###...",
-		"....#....",
-		"....#...."
-	};
-
-	private static void drawStar(DrawContext context, int left, int top, int color) {
-		for (int y = 0; y < STAR.length; y++) {
-			String row = STAR[y];
-			for (int x = 0; x < row.length(); x++) {
-				if (row.charAt(x) == '#') {
-					context.fill(left + x, top + y, left + x + 1, top + y + 1, color);
+	private static void drawMask(DrawContext context, String[] mask, int x, int y, int color) {
+		for (int r = 0; r < mask.length; r++) {
+			String row = mask[r];
+			for (int c = 0; c < row.length(); c++) {
+				if (row.charAt(c) == '#') {
+					context.fill(x + c, y + r, x + c + 1, y + r + 1, color);
 				}
 			}
 		}
@@ -1725,9 +1986,35 @@ public class SkinsiesScreen extends Screen {
 		return (a << 24) | (color & 0xFFFFFF);
 	}
 
+	private static int mix(int a, int b, float t) {
+		t = MathHelper.clamp(t, 0f, 1f);
+		int aa = (a >>> 24) & 0xFF;
+		int ar = (a >>> 16) & 0xFF;
+		int ag = (a >>> 8) & 0xFF;
+		int ab = a & 0xFF;
+		int ba = (b >>> 24) & 0xFF;
+		int br = (b >>> 16) & 0xFF;
+		int bg = (b >>> 8) & 0xFF;
+		int bb = b & 0xFF;
+		int na = Math.round(aa + (ba - aa) * t);
+		int nr = Math.round(ar + (br - ar) * t);
+		int ng = Math.round(ag + (bg - ag) * t);
+		int nb = Math.round(ab + (bb - ab) * t);
+		return (na << 24) | (nr << 16) | (ng << 8) | nb;
+	}
+
+	private static float approach(float current, float target, float speed, float dt) {
+		return current + (target - current) * (1f - (float) Math.exp(-speed * dt));
+	}
+
 	private static String timeString() {
 		LocalTime time = LocalTime.now();
 		return String.format(Locale.ROOT, "%02d:%02d:%02d", time.getHour(), time.getMinute(), time.getSecond());
+	}
+
+	private static String timeShort() {
+		LocalTime time = LocalTime.now();
+		return String.format(Locale.ROOT, "%02d:%02d", time.getHour(), time.getMinute());
 	}
 
 	private static String displayName(String file) {
