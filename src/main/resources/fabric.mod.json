@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "skinsies",
+	"version": "${version}",
+	"name": "Skinsies",
+	"description": "Custom skins and capes in a clean terminal-style menu: 3D preview, favorites, search, slim/wide model and selectable color themes. / Пользовательские скины и плащи в терминальном меню: 3D-превью, избранное, поиск, модель slim/wide и выбор темы.",
+	"authors": [
+		"sv3r4ik"
+	],
+	"license": "MIT",
+	"icon": "assets/skinsies/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"com.skinsies.Skinsies"
+		],
+		"client": [
+			"com.skinsies.client.SkinsiesClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "skinsies.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
