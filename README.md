@@ -4,6 +4,10 @@
 
 > Custom skins and capes for Fabric 1.21.11 with a clean terminal-style UI, 3D preview, favorites, search and selectable color themes.
 
+[![build](https://github.com/sergeyee1/skinsies/actions/workflows/build.yml/badge.svg)](https://github.com/sergeyee1/skinsies/actions/workflows/build.yml)
+
+**Скачать:** [последний релиз](https://github.com/sergeyee1/skinsies/releases/latest) → `skinsies-1.0.0.jar`
+
 ## Возможности
 
 - **Скины и плащи из папок** — все `.png` из `config/skinsies/skins/` и `config/skinsies/capes/` автоматически попадают в меню
@@ -18,8 +22,9 @@
 ## Установка
 
 1. Установить [Fabric Loader](https://fabricmc.net/use/) `>= 0.20.1` для Minecraft `1.21.11` и [Fabric API](https://modrinth.com/mod/fabric-api).
-2. Положить `skinsies-1.0.0.jar` в папку `.minecraft/mods`.
-3. Запустить игру — папки `config/skinsies/skins` и `config/skinsies/capes` создадутся сами.
+2. Скачать `skinsies-1.0.0.jar` из [релизов](https://github.com/sergeyee1/skinsies/releases/latest).
+3. Положить jar в папку `.minecraft/mods`.
+4. Запустить игру — папки `config/skinsies/skins` и `config/skinsies/capes` создадутся сами.
 
 ## Использование
 
@@ -45,15 +50,30 @@
 
 ## Сборка
 
+Нужны JDK 21+ и переменная `JAVA_HOME`.
+
 ```bash
 ./gradlew build
 ```
 
 Готовый jar: `build/libs/skinsies-1.0.0.jar`.
 
-## Публикация на CurseForge
+## Релизы
 
-Подготовка и скрипт загрузки лежат в `curseforge/` и `tools/publish-curseforge.ps1` (см. `curseforge/PUBLISHING.md`).
+Релизы собираются автоматически на GitHub Actions. Чтобы выпустить новую версию:
+
+1. Подними `version` в `gradle.properties`.
+2. Допиши раздел в `CHANGELOG.md`.
+3. Поставь тег и запушь его:
+
+```bash
+git tag -a v1.0.0 -m "Skinsies 1.0.0"
+git push origin v1.0.0
+```
+
+Workflow `.github/workflows/release.yml` соберёт мод и приложит `skinsies-*.jar` к релизу.
+
+Публикация на CurseForge (опционально): скрипт `tools/publish-curseforge.ps1`, инструкция в `curseforge/PUBLISHING.md`.
 
 ## Лицензия
 
