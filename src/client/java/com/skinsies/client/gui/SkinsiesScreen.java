@@ -1263,6 +1263,7 @@ public class SkinsiesScreen extends Screen {
 		double mouseY = click.y();
 		long now = System.currentTimeMillis();
 
+		searchFocused = false;
 		if (closeRect != null && closeRect.contains(mouseX, mouseY)) {
 			clickSound();
 			close();
@@ -1297,7 +1298,6 @@ public class SkinsiesScreen extends Screen {
 			return true;
 		}
 
-		boolean searchWasFocused = searchFocused;
 		if (!searchQuery.isEmpty() && clearRect != null && clearRect.contains(mouseX, mouseY)) {
 			searchQuery = "";
 			applyFilter(true);
@@ -1309,7 +1309,6 @@ public class SkinsiesScreen extends Screen {
 			searchFocused = true;
 			return true;
 		}
-		searchFocused = false;
 
 		if (vpW >= 110 && modelBadgeRect != null && modelBadgeRect.contains(mouseX, mouseY)) {
 			toggleModel();
@@ -1367,8 +1366,6 @@ public class SkinsiesScreen extends Screen {
 						applySelected();
 					}
 				}
-			} else if (!searchWasFocused) {
-				searchFocused = false;
 			}
 			return true;
 		}
