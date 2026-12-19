@@ -43,7 +43,7 @@ public class SkinsiesScreen extends Screen {
 	// ---------------------------------------------------------------------
 	// Палитра
 	// ---------------------------------------------------------------------
-	private static final int WINDOW_BG = 0xD2101019;
+	private static final int WINDOW_BG = 0xD8101019;
 	private static final int WINDOW_BORDER = 0xFF303048;
 	private static final int DIVIDER = 0xFF232336;
 	private static final int FIELD_BG = 0xCC171722;
@@ -767,31 +767,18 @@ public class SkinsiesScreen extends Screen {
 
 	private void drawAmbient(DrawContext context) {
 		int glow = currentTheme().dot();
-		// Затемняем размытый мир и подмешиваем цвет темы
+		// Затемняем размытый мир и подмешиваем цвет темы (только плавные градиенты)
 		context.fill(0, 0, width, height, 0x38060A16);
-		context.fillGradient(0, 0, width, height, alpha(glow, 0.16f), 0x00060A16);
-		context.fillGradient(0, height / 2, width, height, 0x00060A16, alpha(ACCENT_DIM, 0.15f));
-		// Мягкий цветной ореол за окном
-		if (winW > 0 && winH > 0) {
-			for (int i = 4; i >= 1; i--) {
-				int e = i * 9;
-				fillRounded(context, winX - e, winY - e, winW + e * 2, winH + e * 2, 12 + e, alpha(ACCENT, 0.032f));
-			}
-		}
+		context.fillGradient(0, 0, width, height, alpha(glow, 0.14f), 0x00060A16);
+		context.fillGradient(0, height / 2, width, height, 0x00060A16, alpha(ACCENT_DIM, 0.12f));
 	}
 
 	private void drawWindow(DrawContext context, int mouseX, int mouseY, long now) {
-		// Тень и цветное свечение вокруг окна
-		fillRounded(context, winX - 2, winY + 5, winW + 4, winH + 6, 15, 0x4A000000);
-		for (int i = 3; i >= 1; i--) {
-			int e = i * 4;
-			fillRounded(context, winX - e, winY - e, winW + e * 2, winH + e * 2, 12 + e, alpha(ACCENT, 0.05f));
-		}
 		roundedPanel(context, winX, winY, winW, winH, 12, WINDOW_BG, WINDOW_BORDER);
-		// Верхний блик стекла и мягкий отсвет темы в верхней части окна
-		context.fill(winX + 14, winY + 1, winX + winW - 14, winY + 2, 0x16FFFFFF);
-		context.fillGradient(winX + 12, winY + 2, winX + winW - 12, winY + Math.min(150, winH / 2),
-			alpha(ACCENT, 0.11f), 0x00000000);
+		// Тонкий верхний блик стекла и мягкий отсвет темы в шапке
+		context.fill(winX + 14, winY + 1, winX + winW - 14, winY + 2, 0x14FFFFFF);
+		context.fillGradient(winX + 12, winY + 2, winX + winW - 12, winY + Math.min(140, winH / 2),
+			alpha(ACCENT, 0.07f), 0x00000000);
 
 		context.fill(winX + 1, bodyY, winX + winW - 1, bodyY + 1, DIVIDER);
 		context.fill(railX + railW, bodyY + 1, railX + railW + 1, winBottom - 1, DIVIDER);
@@ -1114,16 +1101,9 @@ public class SkinsiesScreen extends Screen {
 		if (vpW >= 24 && vpH >= 24) {
 			context.enableScissor(vpX + 2, vpY + 2, vpX + vpW - 2, vpY + vpH - 2);
 			if (vpW > 24) {
-				// Мягкое свечение темы за моделью и свет сверху
-				int gcx = vpX + vpW / 2;
-				int gcy = vpY + vpH / 2;
-				int gs = Math.max(40, Math.min(vpW, vpH) * 3 / 4);
-				fillRounded(context, gcx - gs / 2, gcy - gs / 2 - vpH / 10, gs, gs, gs / 2, alpha(ACCENT, 0.09f));
-				context.fillGradient(vpX + 12, vpY + 1, vpX + vpW - 12, vpY + Math.max(36, vpH * 3 / 4),
-					alpha(ACCENT, 0.20f), 0x000B0B15);
-				// Тень под ногами модели
-				int sw = Math.max(40, Math.min(96, vpW / 4));
-				fillRounded(context, gcx - sw / 2, vpY + vpH - 22, sw, 9, 5, 0x66000000);
+				// Плавный световой градиент сверху, без резких фигур
+				context.fillGradient(vpX + 12, vpY + 1, vpX + vpW - 12, vpY + vpH - 1,
+					alpha(ACCENT, 0.13f), 0x000B0B15);
 			}
 			renderBigPreview(context);
 			context.disableScissor();
