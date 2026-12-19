@@ -2,8 +2,11 @@ package com.skinsies.client.gui;
 
 import com.skinsies.client.SkinsiesClient;
 import com.skinsies.client.skin.CustomSkinManager;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.client.input.CharInput;
@@ -205,6 +208,10 @@ public class SkinsiesScreen extends Screen {
 	private PlayerEntityModel wideModel;
 	private PlayerEntityModel slimModel;
 	private PlayerCapeModel capeModel;
+
+	// Сглаженные маски скруглений (SDF-текстуры, по одной на радиус)
+	private final Map<Integer, Identifier> roundMasks = new HashMap<>();
+	private static int maskGeneration;
 
 	// ---------------------------------------------------------------------
 	// Раскладка
@@ -968,7 +975,7 @@ public class SkinsiesScreen extends Screen {
 					drawKeycapRight(context, rightEdge - 8, item.y() + (item.h() - 12) / 2, "R", mix(TEXT_FAINT, TEXT_DIM, hover));
 				}
 				default -> {
-					fillRounded(context, iconX, iconY + 1, 8, 8, 4, isActive ? ACCENT_BRIGHT : mix(ACCENT, ACCENT_BRIGHT, hover));
+					fillRounded(context, iconX, iconY + 1, 8, 8, 2, isActive ? ACCENT_BRIGHT : mix(ACCENT, ACCENT_BRIGHT, hover));
 					drawSideLabel(context, label, labelX, labelY, rightEdge - 24, labelCol);
 					drawKeycapRight(context, rightEdge - 8, item.y() + (item.h() - 12) / 2, "T", mix(TEXT_FAINT, TEXT_DIM, hover));
 				}
@@ -1885,41 +1892,126 @@ public class SkinsiesScreen extends Screen {
 	// Помощники отрисовки
 	// ---------------------------------------------------------------------
 
-	private static void roundedPanel(DrawContext context, int x, int y, int w, int h, int radius,
-									 int background, int borderColor) {
+	private void roundedPanel(DrawContext context, int x, int y, int w, int h, int radius,
+							  int background, int borderColor) {
 		if (w <= 0 || h <= 0) {
 			return;
 		}
+		int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
 		if (borderColor != 0) {
-			fillRounded(context, x, y, w, h, radius, borderColor);
-			fillRounded(context, x + 1, y + 1, w - 2, h - 2, Math.max(0, radius - 1), background);
+			fillRounded(context, x, y, w, h, r, borderColor);
+			if (w > 2 && h > 2) {
+				fillRounded(context, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), background);
+			}
 		} else {
-			fillRounded(context, x, y, w, h, radius, background);
+			fillRounded(context, x, y, w, h, r, background);
 		}
 	}
 
-	private static void fillRounded(DrawContext context, int x, int y, int w, int h, int radius, int color) {
-		if (w <= 0 || h <= 0) {
+	/**
+	 * Заливка прямоугольника со скруглёнными углами и честным сглаживанием (AA).
+	 * Углы рисуются текстурами-масками, сгенерированными по SDF, и тонируются цветом;
+	 * прямые участки и центр растягиваются из непрозрачных пикселей маски.
+	 */
+	private void fillRounded(DrawContext context, int x, int y, int w, int h, int radius, int color) {
+		if (w <= 0 || h <= 0 || ((color >>> 24) & 0xFF) == 0) {
 			return;
 		}
-		int r = Math.min(radius, Math.min(w, h) / 2);
-		if (r <= 0) {
+		int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+		if (r == 0 || client == null) {
 			context.fill(x, y, x + w, y + h, color);
 			return;
 		}
-		context.fill(x + r, y, x + w - r, y + h, color);
-		context.fill(x, y + r, x + w, y + h - r, color);
-		for (int i = 0; i < r; i++) {
-			int inset = cornerInset(r, i);
-			context.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
-			context.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, color);
+		int t = 2 * r + 2;
+		Identifier tex = roundMask(r, t);
+		if (tex == null) {
+			context.fill(x, y, x + w, y + h, color);
+			return;
+		}
+		int midW = w - 2 * r;
+		int midH = h - 2 * r;
+
+		// Углы (1:1 тексель -> пиксель)
+		drawTex(context, tex, x, y, r, r, 0, 0, r, r, t, color);
+		drawTex(context, tex, x + w - r, y, r, r, r + 2, 0, r, r, t, color);
+		drawTex(context, tex, x, y + h - r, r, r, 0, r + 2, r, r, t, color);
+		drawTex(context, tex, x + w - r, y + h - r, r, r, r + 2, r + 2, r, r, t, color);
+
+		// Прямые кромки: растягиваем 2 непрозрачных текселя (guard + центр)
+		if (midW > 0) {
+			drawTex(context, tex, x + r, y, midW, r, r, 0, 2, r, t, color);
+			drawTex(context, tex, x + r, y + h - r, midW, r, r, r + 2, 2, r, t, color);
+		}
+		if (midH > 0) {
+			drawTex(context, tex, x, y + r, r, midH, 0, r, r, 2, t, color);
+			drawTex(context, tex, x + w - r, y + r, r, midH, r + 2, r, r, 2, t, color);
+		}
+		if (midW > 0 && midH > 0) {
+			drawTex(context, tex, x + r, y + r, midW, midH, r, r, 2, 2, t, color);
 		}
 	}
 
-	private static int cornerInset(int r, int row) {
-		double d = r - row - 0.5;
-		double inner = Math.sqrt(Math.max(0.0, (double) r * r - d * d));
-		return (int) Math.round(r - inner);
+	private void drawTex(DrawContext context, Identifier tex, int x, int y, int w, int h,
+						 int u, int v, int uw, int vh, int texSize, int color) {
+		context.drawTexture(RenderPipelines.GUI_TEXTURED, tex, x, y,
+			(float) u, (float) v, w, h, uw, vh, texSize, texSize, color);
+	}
+
+	/**
+	 * Маска скруглённого прямоугольника для радиуса r.
+	 * Размер (2r+2)x(2r+2): углы r x r с AA-покрытием по SDF,
+	 * между ними — две полностью непрозрачные строки/столбца (guard + центр),
+	 * чтобы растяжение кромок при NEAREST-сэмплинге оставалось идеально ровным.
+	 */
+	private Identifier roundMask(int radius, int size) {
+		Identifier cached = roundMasks.get(radius);
+		if (cached != null) {
+			return cached;
+		}
+		NativeImage image = new NativeImage(size, size, false);
+		float[][] corner = new float[radius][radius];
+		for (int cy = 0; cy < radius; cy++) {
+			for (int cx = 0; cx < radius; cx++) {
+				float dx = radius - (cx + 0.5f);
+				float dy = radius - (cy + 0.5f);
+				float dist = (float) Math.sqrt(dx * dx + dy * dy);
+				corner[cx][cy] = MathHelper.clamp(0.5f + (radius - dist), 0f, 1f);
+			}
+		}
+		for (int py = 0; py < size; py++) {
+			for (int px = 0; px < size; px++) {
+				float cov = 1f;
+				boolean left = px < radius;
+				boolean right = px >= radius + 2;
+				boolean top = py < radius;
+				boolean bottom = py >= radius + 2;
+				if (left || right) {
+					int cx = left ? px : radius - 1 - (px - (radius + 2));
+					if (top || bottom) {
+						int cy = top ? py : radius - 1 - (py - (radius + 2));
+						cov = corner[cx][cy];
+					}
+				}
+				int alpha = Math.round(cov * 255f);
+				image.setColorArgb(px, py, (alpha << 24) | 0x00FFFFFF);
+			}
+		}
+		Identifier id = Identifier.of("skinsies", "ui/round_" + radius + "_" + (maskGeneration++));
+		NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> "skinsies rounded mask", image);
+		client.getTextureManager().registerTexture(id, texture);
+		roundMasks.put(radius, id);
+		return id;
+	}
+
+	@Override
+	public void removed() {
+		if (client != null) {
+			for (Identifier id : roundMasks.values()) {
+				client.getTextureManager().destroyTexture(id);
+			}
+		}
+		roundMasks.clear();
+		super.removed();
 	}
 
 	private void drawText(DrawContext context, String text, int x, int y, int color) {
