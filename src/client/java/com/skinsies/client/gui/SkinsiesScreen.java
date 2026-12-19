@@ -43,20 +43,20 @@ public class SkinsiesScreen extends Screen {
 	// ---------------------------------------------------------------------
 	// Палитра
 	// ---------------------------------------------------------------------
-	private static final int WINDOW_BG = 0xEA101019;
-	private static final int WINDOW_BORDER = 0xFF2A2A3A;
-	private static final int DIVIDER = 0xFF1F1F2C;
-	private static final int FIELD_BG = 0xFF171722;
-	private static final int FIELD_BORDER = 0xFF2A2A3A;
+	private static final int WINDOW_BG = 0xD2101019;
+	private static final int WINDOW_BORDER = 0xFF303048;
+	private static final int DIVIDER = 0xFF232336;
+	private static final int FIELD_BG = 0xCC171722;
+	private static final int FIELD_BORDER = 0xFF2A2A3E;
 	private static final int TEXT = 0xFFF0F0F6;
-	private static final int TEXT_DIM = 0xFFA2A2B4;
-	private static final int TEXT_FAINT = 0xFF6E6E82;
-	private static final int RAIL_ICON = 0xFF8A8A9E;
-	private static final int VP_BG = 0xFF0B0B14;
-	private static final int VP_BORDER = 0xFF232333;
-	private static final int SURFACE_BTN = 0xFF161622;
-	private static final int SURFACE_HOVER = 0xFF232334;
-	private static final int BORDER_BTN = 0xFF2B2B3C;
+	private static final int TEXT_DIM = 0xFFA6A6BA;
+	private static final int TEXT_FAINT = 0xFF72728A;
+	private static final int RAIL_ICON = 0xFF9C9CB6;
+	private static final int VP_BG = 0xFF0B0B15;
+	private static final int VP_BORDER = 0xFF2A2A42;
+	private static final int SURFACE_BTN = 0xFF181826;
+	private static final int SURFACE_HOVER = 0xFF26263A;
+	private static final int BORDER_BTN = 0xFF2E2E44;
 	private static final int ROW_SELECTED_BASE = 0xFF181824;
 	private static final int ROW_HOVER = 0x12FFFFFF;
 	private static final int DISABLED_BG = 0xFF15151F;
@@ -767,11 +767,31 @@ public class SkinsiesScreen extends Screen {
 
 	private void drawAmbient(DrawContext context) {
 		int glow = currentTheme().dot();
-		context.fillGradient(0, 0, width, height, alpha(glow, 0.10f), 0x140A0716);
+		// Затемняем размытый мир и подмешиваем цвет темы
+		context.fill(0, 0, width, height, 0x38060A16);
+		context.fillGradient(0, 0, width, height, alpha(glow, 0.16f), 0x00060A16);
+		context.fillGradient(0, height / 2, width, height, 0x00060A16, alpha(ACCENT_DIM, 0.15f));
+		// Мягкий цветной ореол за окном
+		if (winW > 0 && winH > 0) {
+			for (int i = 4; i >= 1; i--) {
+				int e = i * 9;
+				fillRounded(context, winX - e, winY - e, winW + e * 2, winH + e * 2, 12 + e, alpha(ACCENT, 0.032f));
+			}
+		}
 	}
 
 	private void drawWindow(DrawContext context, int mouseX, int mouseY, long now) {
-		roundedPanel(context, winX, winY, winW, winH, 10, WINDOW_BG, WINDOW_BORDER);
+		// Тень и цветное свечение вокруг окна
+		fillRounded(context, winX - 2, winY + 5, winW + 4, winH + 6, 15, 0x4A000000);
+		for (int i = 3; i >= 1; i--) {
+			int e = i * 4;
+			fillRounded(context, winX - e, winY - e, winW + e * 2, winH + e * 2, 12 + e, alpha(ACCENT, 0.05f));
+		}
+		roundedPanel(context, winX, winY, winW, winH, 12, WINDOW_BG, WINDOW_BORDER);
+		// Верхний блик стекла и мягкий отсвет темы в верхней части окна
+		context.fill(winX + 14, winY + 1, winX + winW - 14, winY + 2, 0x16FFFFFF);
+		context.fillGradient(winX + 12, winY + 2, winX + winW - 12, winY + Math.min(150, winH / 2),
+			alpha(ACCENT, 0.11f), 0x00000000);
 
 		context.fill(winX + 1, bodyY, winX + winW - 1, bodyY + 1, DIVIDER);
 		context.fill(railX + railW, bodyY + 1, railX + railW + 1, winBottom - 1, DIVIDER);
@@ -837,8 +857,9 @@ public class SkinsiesScreen extends Screen {
 			boolean on = i == active;
 			float hover = railHoverT[i];
 			if (on) {
+				fillRounded(context, r.x() - 3, r.y() - 3, r.w() + 6, r.h() + 6, 11, alpha(ACCENT, 0.13f));
 				roundedPanel(context, r.x(), r.y(), r.w(), r.h(), 8,
-					mix(0xFF151522, ACCENT, 0.20f), alpha(ACCENT, 0.58f));
+					mix(0xFF17172A, ACCENT, 0.28f), alpha(mix(ACCENT, ACCENT_BRIGHT, 0.3f), 0.75f));
 			} else if (hover > 0.01f) {
 				fillRounded(context, r.x(), r.y(), r.w(), r.h(), 8, alpha(0xFFFFFFFF, 0.065f * hover));
 			}
@@ -856,7 +877,7 @@ public class SkinsiesScreen extends Screen {
 
 	private void drawRailButton(DrawContext context, Rect r, Icon icon, float hover, int iconSize) {
 		roundedPanel(context, r.x(), r.y(), r.w(), r.h(), 7,
-			mix(0xFF15151F, 0xFF202032, hover), mix(0xFF262636, ACCENT, hover * 0.9f));
+			mix(0xFF181826, 0xFF26263A, hover), mix(0xFF2C2C44, ACCENT, hover * 0.9f));
 		int color = mix(RAIL_ICON, ACCENT_BRIGHT, hover);
 		drawIcon(context, icon, r.x() + (r.w() - iconSize) / 2, r.y() + (r.h() - iconSize) / 2, iconSize, color);
 	}
@@ -1018,15 +1039,26 @@ public class SkinsiesScreen extends Screen {
 		Icon tabIcon = tab == 0 ? Icon.PERSON : (tab == 1 ? Icon.CAPE : Icon.STAR);
 		String title = Text.translatable(tab == 0 ? "skinsies.tab.skins"
 			: (tab == 1 ? "skinsies.tab.capes" : "skinsies.tab.favorites")).getString();
-		int hy = rightY + (compact ? 13 : 17);
-		drawIcon(context, tabIcon, rightX + 14, hy, 13, ACCENT_BRIGHT);
-		drawText(context, title, rightX + 33, hy + 2, TEXT);
+		int tile = compact ? 16 : 18;
+		int tileX = rightX + 13;
+		int tileY = rightY + (compact ? 10 : 12);
+		roundedPanel(context, tileX, tileY, tile, tile, 5,
+			mix(0xFF171728, ACCENT, 0.24f), alpha(mix(ACCENT, ACCENT_BRIGHT, 0.3f), 0.55f));
+		int tis = compact ? 10 : 11;
+		drawIcon(context, tabIcon, tileX + (tile - tis) / 2, tileY + (tile - tis) / 2, tis, ACCENT_BRIGHT);
+
+		float titleScale = compact ? 1.15f : 1.35f;
+		int titleX = tileX + tile + 7;
+		int titleY = tileY + Math.round((tile - 8f * titleScale) / 2f);
+		drawTextScaled(context, title, titleX, titleY, TEXT, titleScale);
 
 		String count = String.valueOf(filtered.size());
-		int cw = Math.max(20, textRenderer.getWidth(count) + 12);
+		int cw = Math.max(22, textRenderer.getWidth(count) + 14);
+		int chH = 18;
 		int cx = rightX + rightW - 13 - cw;
-		roundedPanel(context, cx, hy - 2, cw, 16, 8, mix(0xFF15151F, ACCENT, 0.16f), alpha(ACCENT, 0.38f));
-		drawText(context, count, cx + (cw - textRenderer.getWidth(count)) / 2, hy + 2, ACCENT_BRIGHT);
+		int cy = tileY + (tile - chH) / 2;
+		roundedPanel(context, cx, cy, cw, chH, 9, mix(0xFF171728, ACCENT, 0.20f), alpha(ACCENT, 0.45f));
+		drawText(context, count, cx + (cw - textRenderer.getWidth(count)) / 2, cy + 5, ACCENT_BRIGHT);
 
 		drawViewport(context);
 
@@ -1077,13 +1109,21 @@ public class SkinsiesScreen extends Screen {
 
 	private void drawViewport(DrawContext context) {
 		CustomSkinManager.PreviewTexture selected = selectedPreview();
-		roundedPanel(context, vpX, vpY, vpW, vpH, 8, VP_BG, VP_BORDER);
+		roundedPanel(context, vpX, vpY, vpW, vpH, 10, VP_BG, VP_BORDER);
 
 		if (vpW >= 24 && vpH >= 24) {
 			context.enableScissor(vpX + 2, vpY + 2, vpX + vpW - 2, vpY + vpH - 2);
 			if (vpW > 24) {
-				context.fillGradient(vpX + 10, vpY + 1, vpX + vpW - 10, vpY + Math.max(28, vpH * 2 / 3),
-					alpha(ACCENT, 0.11f), 0x00000000);
+				// Мягкое свечение темы за моделью и свет сверху
+				int gcx = vpX + vpW / 2;
+				int gcy = vpY + vpH / 2;
+				int gs = Math.max(40, Math.min(vpW, vpH) * 3 / 4);
+				fillRounded(context, gcx - gs / 2, gcy - gs / 2 - vpH / 10, gs, gs, gs / 2, alpha(ACCENT, 0.09f));
+				context.fillGradient(vpX + 12, vpY + 1, vpX + vpW - 12, vpY + Math.max(36, vpH * 3 / 4),
+					alpha(ACCENT, 0.20f), 0x000B0B15);
+				// Тень под ногами модели
+				int sw = Math.max(40, Math.min(96, vpW / 4));
+				fillRounded(context, gcx - sw / 2, vpY + vpH - 22, sw, 9, 5, 0x66000000);
 			}
 			renderBigPreview(context);
 			context.disableScissor();
@@ -1118,9 +1158,9 @@ public class SkinsiesScreen extends Screen {
 	}
 
 	private void drawMiniControl(DrawContext context, Rect r, Icon icon, float hover) {
-		roundedPanel(context, r.x(), r.y(), r.w(), r.h(), 5,
-			mix(0xFF14141E, SURFACE_HOVER, hover), mix(BORDER_BTN, ACCENT, hover));
-		int is = 10;
+		roundedPanel(context, r.x(), r.y(), r.w(), r.h(), 6,
+			alpha(mix(0xFF191928, 0xFF2B2B42, hover), 0.92f), mix(0xFF343450, ACCENT, hover));
+		int is = r.w() >= 20 ? 11 : 10;
 		drawIcon(context, icon, r.x() + (r.w() - is) / 2, r.y() + (r.h() - is) / 2, is,
 			mix(TEXT_DIM, ACCENT_BRIGHT, hover));
 	}
@@ -2103,6 +2143,17 @@ public class SkinsiesScreen extends Screen {
 			return;
 		}
 		context.drawText(textRenderer, text, x, y, color, false);
+	}
+
+	private void drawTextScaled(DrawContext context, String text, int x, int y, int color, float scale) {
+		if (text == null || text.isEmpty()) {
+			return;
+		}
+		context.getMatrices().pushMatrix();
+		context.getMatrices().translate((float) x, (float) y);
+		context.getMatrices().scale(scale, scale);
+		context.drawText(textRenderer, text, 0, 0, color, false);
+		context.getMatrices().popMatrix();
 	}
 
 	private static int alpha(int color, float factor) {
