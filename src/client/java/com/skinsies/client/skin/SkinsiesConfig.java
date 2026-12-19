@@ -24,7 +24,7 @@ public final class SkinsiesConfig {
 
 	public String skin;
 	public String skinModel = "wide";
-	public String theme = "orange";
+	public String theme = "violet";
 	public String cape;
 	public List<String> favoriteSkins = new ArrayList<>();
 	public List<String> favoriteCapes = new ArrayList<>();

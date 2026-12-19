@@ -3,7 +3,7 @@
 	"id": "skinsies",
 	"version": "${version}",
 	"name": "Skinsies",
-	"description": "Custom skins and capes in a clean terminal-style menu: 3D preview, favorites, search, slim/wide model and selectable color themes. / Пользовательские скины и плащи в терминальном меню: 3D-превью, избранное, поиск, модель slim/wide и выбор темы.",
+	"description": "Custom skins and capes in a modern blurred-glass menu: 3D preview, favorites, search, slim/wide model and color themes. / Пользовательские скины и плащи в современном стеклянном меню: 3D-превью, избранное, поиск, модель slim/wide и цветовые темы.",
 	"authors": [
 		"sv3r4ik"
 	],
