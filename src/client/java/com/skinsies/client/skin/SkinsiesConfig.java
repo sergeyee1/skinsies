@@ -3,7 +3,7 @@ package com.skinsies.client.skin;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.entity.player.PlayerSkinType;
+import net.minecraft.client.util.SkinTextures;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,8 +11,6 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Сохраняет выбранный скин/плащ между запусками игры.
@@ -24,10 +22,7 @@ public final class SkinsiesConfig {
 
 	public String skin;
 	public String skinModel = "wide";
-	public String theme = "violet";
 	public String cape;
-	public List<String> favoriteSkins = new ArrayList<>();
-	public List<String> favoriteCapes = new ArrayList<>();
 
 	private static Path path() {
 		return FabricLoader.getInstance().getConfigDir()
@@ -60,7 +55,7 @@ public final class SkinsiesConfig {
 		}
 	}
 
-	public PlayerSkinType model() {
-		return "slim".equalsIgnoreCase(skinModel) ? PlayerSkinType.SLIM : PlayerSkinType.WIDE;
+	public SkinTextures.Model model() {
+		return "slim".equalsIgnoreCase(skinModel) ? SkinTextures.Model.SLIM : SkinTextures.Model.WIDE;
 	}
 }

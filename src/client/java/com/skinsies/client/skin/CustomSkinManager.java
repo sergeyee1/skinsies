@@ -5,7 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.texture.TextureManager;
-import net.minecraft.entity.player.PlayerSkinType;
+import net.minecraft.client.util.SkinTextures;
 import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -29,7 +28,7 @@ import java.util.stream.Stream;
  *
  * Текстуры регистрируются в TextureManager, а подмена происходит в
  * {@link com.skinsies.client.mixin.AbstractClientPlayerEntityMixin} через
- * {@code getSkin()} (в 1.21.11 скины и плащи описываются SkinTextures).
+ * {@code getSkinTextures()} (в 1.21.1 скины и плащи описываются SkinTextures).
  */
 public class CustomSkinManager {
 	private static final Logger LOGGER = LoggerFactory.getLogger("skinsies");
@@ -77,16 +76,7 @@ public class CustomSkinManager {
 
 	private final Map<UUID, Identifier> customSkins = new HashMap<>();
 	private final Map<UUID, Identifier> customCapes = new HashMap<>();
-	private final Map<UUID, PlayerSkinType> skinTypes = new HashMap<>();
-
-	private final Map<String, PreviewTexture> previews = new HashMap<>();
-	private final Map<String, Long> previewTimestamps = new HashMap<>();
-
-	/**
-	 * Текстура-превью из папки скинов/плащей и её размеры в пикселях.
-	 */
-	public record PreviewTexture(Identifier id, int width, int height) {
-	}
+	private final Map<UUID, SkinTextures.Model> skinTypes = new HashMap<>();
 
 	private SkinsiesConfig config;
 
@@ -98,18 +88,6 @@ public class CustomSkinManager {
 			config = SkinsiesConfig.load();
 		}
 		return config;
-	}
-
-	public String getSavedSkin() {
-		return config().skin;
-	}
-
-	public String getSavedCape() {
-		return config().cape;
-	}
-
-	public PlayerSkinType getSavedSkinType() {
-		return config().model();
 	}
 
 	/**
@@ -124,111 +102,6 @@ public class CustomSkinManager {
 	 */
 	public List<String> listCapes() {
 		return listPngFiles(CAPES_DIR);
-	}
-
-	/**
-	 * Добавлен ли файл в избранное (для скинов или плащей).
-	 */
-	public boolean isFavorite(boolean cape, String filename) {
-		if (filename == null || filename.isEmpty()) {
-			return false;
-		}
-		for (String favorite : favorites(cape)) {
-			if (favorite.equalsIgnoreCase(filename)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Переключает избранное для файла.
-	 *
-	 * @return true, если файл теперь в избранном
-	 */
-	public boolean toggleFavorite(boolean cape, String filename) {
-		if (filename == null || filename.isEmpty()) {
-			return false;
-		}
-		List<String> favorites = favorites(cape);
-		boolean removed = favorites.removeIf(favorite -> favorite.equalsIgnoreCase(filename));
-		if (!removed) {
-			favorites.add(filename);
-		}
-		config().save();
-		return !removed;
-	}
-
-	private List<String> favorites(boolean cape) {
-		SkinsiesConfig saved = config();
-		if (cape) {
-			if (saved.favoriteCapes == null) {
-				saved.favoriteCapes = new ArrayList<>();
-			}
-			return saved.favoriteCapes;
-		}
-		if (saved.favoriteSkins == null) {
-			saved.favoriteSkins = new ArrayList<>();
-		}
-		return saved.favoriteSkins;
-	}
-
-	/**
-	 * Текстура для превью скина (регистрируется лениво и обновляется при изменении файла).
-	 */
-	public PreviewTexture previewSkinTexture(String filename) {
-		return previewTexture(SKINS_DIR, "skin", filename);
-	}
-
-	/**
-	 * Текстура для превью плаща.
-	 */
-	public PreviewTexture previewCapeTexture(String filename) {
-		return previewTexture(CAPES_DIR, "cape", filename);
-	}
-
-	private PreviewTexture previewTexture(String subdir, String kind, String filename) {
-		Path path = resolve(subdir, filename);
-		if (path == null || !Files.isRegularFile(path)) {
-			return null;
-		}
-
-		String key = subdir + "/" + filename;
-		long modified;
-		try {
-			modified = Files.getLastModifiedTime(path).toMillis();
-		} catch (IOException e) {
-			return previews.get(key);
-		}
-
-		PreviewTexture cached = previews.get(key);
-		if (cached != null && previewTimestamps.getOrDefault(key, -1L) == modified) {
-			return cached;
-		}
-
-		try (InputStream stream = Files.newInputStream(path)) {
-			NativeImage image = NativeImage.read(stream);
-			int width = image.getWidth();
-			int height = image.getHeight();
-
-			TextureManager tm = MinecraftClient.getInstance().getTextureManager();
-			if (cached != null) {
-				tm.destroyTexture(cached.id());
-			}
-
-			String safe = filename.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "_")
-				+ "_" + Integer.toUnsignedString(filename.hashCode(), 36);
-			Identifier id = Identifier.of("skinsies", "previews/" + kind + "/" + safe);
-			tm.registerTexture(id, new NativeImageBackedTexture(() -> id.toString(), image));
-
-			PreviewTexture preview = new PreviewTexture(id, width, height);
-			previews.put(key, preview);
-			previewTimestamps.put(key, modified);
-			return preview;
-		} catch (IOException e) {
-			LOGGER.error("Не удалось загрузить превью: {}", filename, e);
-			return cached;
-		}
 	}
 
 	private static List<String> listPngFiles(String subdir) {
@@ -252,10 +125,10 @@ public class CustomSkinManager {
 	 * @return true, если текстура успешно загружена и зарегистрирована
 	 */
 	public boolean setSkin(UUID uuid, String filename) {
-		return setSkin(uuid, filename, PlayerSkinType.WIDE);
+		return setSkin(uuid, filename, SkinTextures.Model.WIDE);
 	}
 
-	public boolean setSkin(UUID uuid, String filename, PlayerSkinType model) {
+	public boolean setSkin(UUID uuid, String filename, SkinTextures.Model model) {
 		Path file = resolve(SKINS_DIR, filename);
 		if (file == null || !Files.isRegularFile(file)) {
 			LOGGER.warn("Файл скина не найден: {}", filename);
@@ -274,7 +147,7 @@ public class CustomSkinManager {
 			customSkins.put(uuid, id);
 			skinTypes.put(uuid, model);
 			LOGGER.info("Кастомный скин установлен для {}: {} ({}x{}, модель {})",
-				uuid, filename, width, height, model.asString());
+				uuid, filename, width, height, model.getName());
 			return true;
 		} catch (IOException e) {
 			LOGGER.error("Не удалось загрузить кастомный скин: {}", filename, e);
@@ -296,9 +169,16 @@ public class CustomSkinManager {
 
 		try (InputStream stream = Files.newInputStream(file)) {
 			NativeImage image = NativeImage.read(stream);
+			int width = image.getWidth();
+			int height = image.getHeight();
+			if (width % 64 != 0 || height % 32 != 0) {
+				LOGGER.warn("Нестандартный размер плаща {}x{} у {}. Рекомендуется 64x32.", width, height, filename);
+			}
+
 			Identifier id = registerTexture(uuid, "cape_", image, customCapes.get(uuid));
 			customCapes.put(uuid, id);
-			LOGGER.info("Кастомный плащ установлен для {}: {}", uuid, filename);
+			LOGGER.info("Кастомный плащ установлен для {}: {} ({}x{})",
+				uuid, filename, width, height);
 			return true;
 		} catch (IOException e) {
 			LOGGER.error("Не удалось загрузить кастомный плащ: {}", filename, e);
@@ -309,13 +189,13 @@ public class CustomSkinManager {
 	/**
 	 * Устанавливает скин и запоминает выбор в конфиге.
 	 */
-	public boolean selectSkin(UUID uuid, String filename, PlayerSkinType model) {
+	public boolean selectSkin(UUID uuid, String filename, SkinTextures.Model model) {
 		if (!setSkin(uuid, filename, model)) {
 			return false;
 		}
 		SkinsiesConfig saved = config();
 		saved.skin = filename;
-		saved.skinModel = model.asString();
+		saved.skinModel = model.getName();
 		saved.save();
 		return true;
 	}
@@ -354,7 +234,7 @@ public class CustomSkinManager {
 
 		String safeName = uuid.toString().replace("-", "");
 		Identifier id = Identifier.of("skinsies", prefix + safeName);
-		tm.registerTexture(id, new NativeImageBackedTexture(() -> id.toString(), image));
+		tm.registerTexture(id, new NativeImageBackedTexture(image));
 		return id;
 	}
 
@@ -389,8 +269,8 @@ public class CustomSkinManager {
 		return customCapes.get(uuid);
 	}
 
-	public PlayerSkinType getSkinType(UUID uuid) {
-		return skinTypes.getOrDefault(uuid, PlayerSkinType.WIDE);
+	public SkinTextures.Model getSkinType(UUID uuid) {
+		return skinTypes.getOrDefault(uuid, SkinTextures.Model.WIDE);
 	}
 
 	public boolean hasSkin(UUID uuid) {

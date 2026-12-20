@@ -3,7 +3,7 @@
 	"id": "skinsies",
 	"version": "${version}",
 	"name": "Skinsies",
-	"description": "Custom skins and capes in a modern blurred-glass menu: 3D preview, favorites, search, slim/wide model and color themes. / Пользовательские скины и плащи в современном стеклянном меню: 3D-превью, избранное, поиск, модель slim/wide и цветовые темы.",
+	"description": "Custom skins and capes from config/skinsies: HD textures, slim/wide model and /skin + /cape commands. / Пользовательские скины и плащи из config/skinsies: HD-текстуры, модель slim/wide и команды /skin + /cape.",
 	"authors": [
 		"sv3r4ik"
 	],
@@ -26,7 +26,7 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~1.21.11",
+		"minecraft": "~1.21.1",
 		"java": ">=21",
 		"fabric-api": "*"
 	}
